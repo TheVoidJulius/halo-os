@@ -1,0 +1,4 @@
+halod/target/
+*.iso
+*.img
+__pycache__/
