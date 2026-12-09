@@ -94,7 +94,7 @@ cat > "$R/opt/halo/chromium-flags" <<'EOF'
 # Chromium options shared by both display paths
 FLAGS=(--kiosk --no-first-run --noerrdialogs --disable-infobars --no-default-browser-check
   --disable-session-crashed-bubble --disable-features=Translate,MediaRouter --password-store=basic
-  --user-data-dir="$HOME/.halo" --autoplay-policy=no-user-gesture-required)
+  --user-data-dir="$HOME/.halo" --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream)
 URL=http://127.0.0.1:7777/
 EOF
 

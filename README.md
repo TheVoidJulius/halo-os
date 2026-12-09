@@ -34,7 +34,17 @@ Wi-Fi, Bluetooth, focus, dark mode, brightness and volume in one place. On the b
 ![Quick settings](docs/screenshots/quick-settings.png)
 
 ### Apps
-Notes, Files, Terminal, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Snake and Settings.
+Notes, Files, Terminal, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
+
+- **Weather:** current conditions and a 7-day forecast for any city (Open-Meteo, no account needed).
+- **Camera and Photos:** take photos with a webcam; Photos shows them alongside your Paint drawings.
+- **Recorder:** record voice notes from the microphone and play them back.
+- **Converter:** length, weight, temperature, volume, speed, data and area.
+- **Memory:** a match-the-pairs card game that remembers your best score.
+
+![Weather and Converter](docs/screenshots/weather-converter.png)
+![Photos and Memory](docs/screenshots/photos-memory.png)
+![Recorder and Calculator](docs/screenshots/recorder-calculator.png)
 
 ![All apps](docs/screenshots/all-apps.png)
 ![Files and Terminal](docs/screenshots/files-terminal.png)

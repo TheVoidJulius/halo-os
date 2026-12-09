@@ -297,6 +297,57 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .dock .sep{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* weather */
+.wx{padding:18px;display:flex;flex-direction:column;gap:18px}
+.wxf{display:flex;gap:8px;align-items:center}.wxf .fld{flex:1}
+.wxm{padding:30px 0;text-align:center}
+.wxnow{display:flex;align-items:center;gap:20px}
+.wxnow svg,.wxd svg{fill:none;stroke:var(--ac);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wxb{width:92px;height:92px;flex:none}
+.wxt{font-size:60px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.wxp{font-weight:700;font-size:18px;margin:4px 0}
+.wxd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wxd div{background:var(--hov);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.wxd svg{width:28px;height:28px}.wxd span{font-weight:700}.wxd small{color:var(--sub)}
+/* camera */
+.cam{position:relative;display:flex;flex-direction:column;height:100%;background:#000}
+.cam video{flex:1;min-height:0;width:100%;object-fit:cover}.cam video.mir{transform:scaleX(-1)}
+.camx{position:absolute;inset:0 0 82px;display:grid;place-items:center;text-align:center;padding:20px;color:#ccc}
+.camx:empty{display:none}
+.camb{display:flex;justify-content:center;align-items:center;gap:28px;padding:12px;background:#111}
+.camb .btn.g{background:rgba(255,255,255,.14);color:#fff}
+.shut{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #111,0 0 0 7px #fff}
+.shut:active{transform:scale(.92)}.shut:disabled{opacity:.35}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .35s ease-out}@keyframes flash{from{opacity:.9}to{opacity:0}}
+/* photos */
+.phs{padding:16px}.phh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.phi{position:relative}.phi img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:var(--hov)}
+.phx{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;opacity:0}
+.phi:hover .phx,.phx:focus-visible{opacity:1}
+/* recorder */
+.rec{padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:100%}
+.recb{width:84px;height:84px;border-radius:50%;background:var(--hov);display:grid;place-items:center}
+.recb i{width:34px;height:34px;border-radius:50%;background:#e5484d;transition:.2s}
+.recb.on i{border-radius:8px;width:28px;height:28px}.recb.on{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(229,72,77,.18)}}
+.recl{width:100%;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.recr{display:flex;align-items:center;gap:10px;background:var(--hov);border-radius:12px;padding:8px 10px}
+.recr span{display:flex;flex-direction:column;font-weight:600;min-width:96px}.recr small{color:var(--sub);font-weight:400}
+.recr audio{flex:1;min-width:0;height:36px}
+/* converter */
+.cv{padding:18px;display:flex;flex-direction:column;gap:12px}
+.cvr{display:flex;gap:8px}.cvr .fld:first-child{flex:1;font-size:22px;font-weight:700;min-height:48px}
+.cvr select{width:120px}.cvo{display:flex;align-items:center;background:var(--hov)}
+.cvs{align-self:flex-start}
+/* memory */
+.mem{padding:16px;display:flex;flex-direction:column;gap:12px;height:100%}
+.memh{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.memh button{margin-left:auto}
+.memg{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;min-height:0}
+.mc{border-radius:14px;background:linear-gradient(150deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));padding:14%;transition:transform .15s}
+.mc span{display:block;width:100%;height:100%;border:2px dashed rgba(255,255,255,.35);border-radius:10px}
+.mc.up{background:var(--hov)}.mc.ok{opacity:.55}.mc:not(.up):hover{transform:translateY(-2px)}
 </style>
 </head>
 <body>
@@ -369,6 +420,12 @@ const I={
  tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
  mon:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+ weather:'<circle cx="8" cy="9" r="3"/><path d="M8 3v1M3 9h1M4.5 5.5l.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.3A2.9 2.9 0 0 0 9 20z"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m3 17 5-4 4 3 3-2 6 4"/>',
+ recorder:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ conv:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+ memory:'<rect x="3" y="6" width="9" height="13" rx="1.5"/><path d="M12 6.5 16 4l5 11.3-7.8 3.3"/>',
  snake:'<path d="M5 18c3 0 3-4 6-4s3 4 6 4M17 18c2 0 3-2 2-4s-5-2-6-5 1-5 4-5"/><circle cx="18" cy="5" r=".6"/>',
  apps:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'
 };
@@ -423,6 +480,12 @@ const APPS={
  music:{n:'Music',c:'#8b5cf6',w:520,h:540,r:renderMusic},
  mon:{n:'Monitor',c:'#14a38b',w:560,h:440,r:renderMon},
  snake:{n:'Snake',c:'#2e9e5b',w:540,h:460,r:renderSnake},
+ weather:{n:'Weather',c:'#f08c00',w:620,h:430,r:renderWeather},
+ camera:{n:'Camera',c:'#0f9fb5',w:640,h:460,r:renderCamera},
+ photos:{n:'Photos',c:'#d6336c',w:620,h:460,r:renderPhotos},
+ recorder:{n:'Recorder',c:'#c92a2a',w:420,h:480,r:renderRecorder},
+ conv:{n:'Converter',c:'#5c7cfa',w:560,h:380,r:renderConverter},
+ memory:{n:'Memory',c:'#7048e8',w:480,h:560,r:renderMemory},
  view:{n:'Viewer',c:'#14a38b',w:560,h:420,r:renderView,hidden:true},
  about:{n:'About Halo',c:'#ff5a36',w:360,h:330,r:renderAbout,hidden:true}};
 const ALL=Object.keys(APPS).filter(k=>!APPS[k].hidden);
@@ -489,7 +552,7 @@ function renderNotes(b,w,arg){let cur=arg??notes[0]?.id,q='';
 /* ---------- Files ---------- */
 function renderFiles(b,w){let dir='Documents';
  const dirs={Documents:()=>notes.map(n=>({n:(n.title||'Untitled')+'.txt',ic:tile('#f2a900','note'),o:()=>openApp('notes',n.id)})),
-  Pictures:()=>pics.map((p,i)=>({n:`Drawing ${i+1}.png`,img:p,o:()=>openApp('view',i)})),
+  Pictures:()=>pics.map((p,i)=>({n:`Picture ${i+1}.jpg`,img:p,o:()=>openApp('view',i)})),
   Applications:()=>ALL.map(a=>({n:APPS[a].n,ic:tile(APPS[a].c,a),o:()=>openApp(a)}))};
  let np=null,roots=[],selRoot=-1; /* np: real folder being shown (bootable Halo only) */
  b.innerHTML=`<div class="split"><div class="side"></div><div style="display:flex;flex-direction:column;min-height:0"><div class="fbar" style="display:none"><button class="btn g" data-up aria-label="Up one folder">↑</button><span></span></div><div class="files"></div></div></div>`;
@@ -518,7 +581,7 @@ function renderTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div class="t
  const out=$('.out',b),inp=$('input',b),hist=[];let hi=0;
  const say=(t,c)=>{out.innerHTML+=(c?`<span class="${c}">${esc(t)}</span>`:esc(t))+'\n';b.scrollTop=b.scrollHeight};
  const C={help:()=>'Commands: ls [folder], cat <note>, open <app>, echo <text>, calc <sum>, date, whoami, theme light|dark|auto, wall, notes, neofetch, sys, wifi, clear',
-  ls:a=>a.toLowerCase().startsWith('pic')?pics.map((_,i)=>`Drawing ${i+1}.png`).join('\n')||'(empty)':a.toLowerCase().startsWith('app')?ALL.join('  '):a?notes.map(n=>(n.title||'Untitled')+'.txt').join('\n'):'Documents/  Pictures/  Applications/',
+  ls:a=>a.toLowerCase().startsWith('pic')?pics.map((_,i)=>`Picture ${i+1}.jpg`).join('\n')||'(empty)':a.toLowerCase().startsWith('app')?ALL.join('  '):a?notes.map(n=>(n.title||'Untitled')+'.txt').join('\n'):'Documents/  Pictures/  Applications/',
   cat:a=>{const n=notes.find(n=>(n.title||'Untitled').toLowerCase()===a.toLowerCase().replace(/\.txt$/,''));return n?n.body:['cat: '+a+': no such note','e']},
   open:a=>{const k=Object.keys(APPS).find(k=>k===a.toLowerCase()||APPS[k].n.toLowerCase()===a.toLowerCase());if(!k)return['open: unknown app '+a,'e'];openApp(k);return'Opening '+APPS[k].n},
   echo:a=>a,date:()=>new Date().toString(),whoami:()=>'you',
@@ -551,7 +614,7 @@ function renderPaint(b,w){const cols=['#15181d','#e5484d','#ff7a2f','#f2a900','#
  $('.ptools',b).onclick=e=>{const s=e.target.closest('.sw');if(s){col=s.dataset.c;$$('.sw',b).forEach(x=>x.classList.toggle('sel',x===s))}};
  $('input',b).oninput=e=>sz=+e.target.value;
  $('.btn.g',b).onclick=()=>{const r=cv.getBoundingClientRect();cx.fillStyle='#fff';cx.fillRect(0,0,r.width,r.height)};
- $('.btn:not(.g)',b).onclick=()=>{const t=document.createElement('canvas');t.width=480;t.height=Math.round(480*cv.height/cv.width);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);pics.push(t.toDataURL('image/jpeg',.8));if(pics.length>8)pics.shift();save('pics',pics);toast('Drawing saved','Find it in Files › Pictures');W.forEach(x=>x.refresh&&x.refresh())};
+ $('.btn:not(.g)',b).onclick=()=>{const t=document.createElement('canvas');t.width=480;t.height=Math.round(480*cv.height/cv.width);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);addPic(t.toDataURL('image/jpeg',.8));toast('Drawing saved','Find it in Files › Pictures');W.forEach(x=>x.refresh&&x.refresh())};
  let last=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=[e.offsetX,e.offsetY];dot(e)};
  cv.onpointermove=e=>{if(!last)return;dot(e)};cv.onpointerup=()=>last=null;
  function dot(e){cx.strokeStyle=col;cx.lineWidth=sz*(e.pressure&&e.pointerType==='pen'?e.pressure*2:1);cx.lineCap='round';cx.beginPath();cx.moveTo(...last);cx.lineTo(e.offsetX,e.offsetY);cx.stroke();last=[e.offsetX,e.offsetY]}}
@@ -564,7 +627,7 @@ function renderView(b,w,i){
   else if(kind==='pdf')b.innerHTML=`<div class="viewer"><iframe title="${nm}" src="${u}"></iframe></div>`;
   else{b.innerHTML='<pre class="txtv">Opening…</pre>';fetch(url).then(r=>r.ok?r.text():Promise.reject(new Error('Could not open this file'))).then(t=>{$('.txtv',b).textContent=t.length>2e6?t.slice(0,2e6)+'\n…':t}).catch(e=>{$('.txtv',b).textContent=e.message})}
   return}
- b.innerHTML=`<div class="viewer"><img alt="Drawing ${(i|0)+1}" src="${esc(pics[i|0]||'')}"></div>`;$('.tb b',w.el).textContent=`Drawing ${(i|0)+1}.png`}
+ b.innerHTML=`<div class="viewer"><img alt="Picture ${(i|0)+1}" src="${esc(pics[i|0]||'')}"></div>`;$('.tb b',w.el).textContent=`Picture ${(i|0)+1}.jpg`}
 function renderAbout(b){b.innerHTML=`<div class="about"><div class="lg"></div><h2>Halo</h2><p>Version 1.0 for the web</p><p style="margin-top:16px">${W.length} windows open · ${notes.length} notes · ${pics.length} drawings</p><p>Screen ${innerWidth} × ${innerHeight}</p></div>`}
 /* ---------- shared data: events & tasks ---------- */
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -716,6 +779,112 @@ function renderSnake(b,w){const C=24,R=16;let sn,dir,nd,food,score=0,best=load('
  reset();const ro=new ResizeObserver(fit);ro.observe(bx);requestAnimationFrame(loop);setTimeout(()=>w.el.focus(),60);w.onClose=()=>{alive=false;ro.disconnect()}}
 /* ---------- Settings ---------- */
 const ACC=['#ff5a36','#2f7cf6','#14a38b','#e0428a','#f2a900','#3d4350'];
+/* ---------- shared: photo library (drawings + camera shots) ---------- */
+function addPic(url){pics.push(url);while(pics.length>24)pics.shift();save('pics',pics)}
+/* ---------- Weather: Open-Meteo, no key needed ---------- */
+const WXI={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ part:'<path d="M8 3v1.5M3.5 8H2M4.6 4.6l1 1M12 6.5a4 4 0 0 0-7.2 3"/><path d="M7 19h10a4 4 0 0 0 .5-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 19z"/>',
+ cloud:'<path d="M7 19h10a4 4 0 0 0 .5-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 19z"/>',
+ fog:'<path d="M4 10h16M6 14h12M8 18h8M7 6h10"/>',
+ rain:'<path d="M7 15h10a4 4 0 0 0 .5-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 15z"/><path d="m8 18-1 3M12 18l-1 3M16 18l-1 3"/>',
+ snow:'<path d="M7 15h10a4 4 0 0 0 .5-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M8 19h.01M12 21h.01M16 19h.01M10 18h.01M14 18h.01"/>',
+ storm:'<path d="M7 15h10a4 4 0 0 0 .5-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 15z"/><path d="m13 14-3 4h4l-3 4"/>'};
+const wxKind=c=>c===0?['sun','Clear']:c<=2?['part','Partly cloudy']:c===3?['cloud','Cloudy']:c<=48?['fog','Fog']:c<=67||(c>=80&&c<=82)?['rain',c<=57?'Drizzle':'Rain']:c<=77||c===85||c===86?['snow','Snow']:['storm','Thunderstorm'];
+const wxSvg=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24">${WXI[k]}</svg>`;
+const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/London';
+const TZOLD={Calcutta:'Kolkata',Saigon:'Ho Chi Minh City',Katmandu:'Kathmandu',Rangoon:'Yangon',Kiev:'Kyiv',Thimbu:'Thimphu',Ulan_Bator:'Ulaanbaatar'};
+let WX=load('wx',{city:(c=>TZOLD[c]||c.replace(/_/g,' '))(TZ.split('/').pop()),f:false});
+function renderWeather(b,w){
+ const draw=(d,msg)=>{b.innerHTML=`<div class="wx"><form class="wxf"><input class="fld" placeholder="Search a city" aria-label="City" value="${esc(WX.city)}"><button class="btn">Go</button><div class="seg"><button type="button" class="${WX.f?'':'sel'}" data-u="c">°C</button><button type="button" class="${WX.f?'sel':''}" data-u="f">°F</button></div></form>
+  ${msg?`<p class="mut wxm">${msg}</p>`:d?`<div class="wxnow">${wxSvg(wxKind(d.current.weather_code)[0],'wxb')}<div><div class="wxt">${Math.round(d.current.temperature_2m)}°</div><div class="wxp">${esc(d.place)}</div><div class="mut">${wxKind(d.current.weather_code)[1]} · feels like ${Math.round(d.current.apparent_temperature)}° · humidity ${d.current.relative_humidity_2m}% · wind ${Math.round(d.current.wind_speed_10m)} ${WX.f?'mph':'km/h'}</div></div></div>
+  <div class="wxd">${d.daily.time.map((t,i)=>`<div><b>${i?new Date(t+'T12:00').toLocaleDateString([],{weekday:'short'}):'Today'}</b>${wxSvg(wxKind(d.daily.weather_code[i])[0])}<span>${Math.round(d.daily.temperature_2m_max[i])}°</span><small>${Math.round(d.daily.temperature_2m_min[i])}°</small></div>`).join('')}</div>`:'<p class="mut wxm">Loading…</p>'}</div>`;
+  $('form',b).onsubmit=e=>{e.preventDefault();const v=$('input',b).value.trim();if(v){WX.city=v;save('wx',WX);get()}}};
+ b.onclick=e=>{const u=e.target.closest('[data-u]');if(u){WX.f=u.dataset.u==='f';save('wx',WX);get()}};
+ const get=async()=>{draw(null);
+  try{const g=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&name='+encodeURIComponent(WX.city)).then(r=>r.json());
+   const rs=g.results||[],p=rs.find(r=>r.timezone===TZ)||rs[0]; /* same-named towns: prefer the one in your timezone */if(!p)return draw(null,`Couldn't find “${esc(WX.city)}”. Try another spelling.`);
+   const q=`latitude=${p.latitude}&longitude=${p.longitude}&timezone=auto&forecast_days=7&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min`+(WX.f?'&temperature_unit=fahrenheit&wind_speed_unit=mph':'');
+   const d=await fetch('https://api.open-meteo.com/v1/forecast?'+q).then(r=>r.json());
+   d.place=p.name+(p.country?', '+p.country:'');draw(d)}
+  catch(e){draw(null,'No internet connection. Connect to Wi-Fi from the top-right menu, then search again.')}};
+ get()}
+/* ---------- Camera ---------- */
+function renderCamera(b,w){
+ b.innerHTML=`<div class="cam"><video autoplay playsinline muted></video><div class="camx mut"></div><div class="flash"></div><div class="camb"><button class="btn g" data-ph>Photos</button><button class="shut" aria-label="Take photo"></button><button class="btn g" data-mir>Mirror</button></div></div>`;
+ const v=$('video',b);let st=null,mir=true;v.classList.add('mir');
+ const fail=m=>{$('.camx',b).textContent=m;$('.shut',b).disabled=true};
+ if(!navigator.mediaDevices?.getUserMedia)fail('This device has no camera support.');
+ else navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false}).then(s=>{if(!W.includes(w)){s.getTracks().forEach(t=>t.stop());return}st=s;v.srcObject=s}).catch(e=>fail(e.name==='NotAllowedError'?'Camera access was blocked. Allow it to take photos.':'No camera found. Plug one in and open Camera again.'));
+ w.onClose=()=>st&&st.getTracks().forEach(t=>t.stop());
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if('ph' in t.dataset)openApp('photos');
+  else if('mir' in t.dataset){mir=!mir;v.classList.toggle('mir',mir)}
+  else if(t.classList.contains('shut')&&st){const c=document.createElement('canvas');c.width=640;c.height=Math.round(640*v.videoHeight/v.videoWidth)||360;const x=c.getContext('2d');if(mir){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);
+   addPic(c.toDataURL('image/jpeg',.82));blip(1200,.05);const f=$('.flash',b);f.classList.remove('go');void f.offsetWidth;f.classList.add('go');toast('Photo saved','Find it in Photos.')}}}
+/* ---------- Photos ---------- */
+function renderPhotos(b,w){
+ const draw=()=>{b.innerHTML=`<div class="phs"><div class="phh"><b>${pics.length} ${pics.length===1?'photo':'photos'}</b><span><button class="btn g" data-cam>Camera</button> <button class="btn g" data-paint>Paint</button></span></div>
+  ${pics.length?`<div class="phg">${pics.map((p,i)=>`<div class="phi"><button data-o="${i}" aria-label="Open photo ${i+1}"><img src="${esc(p)}" alt=""></button><button class="phx" data-x="${i}" aria-label="Delete photo ${i+1}">×</button></div>`).reverse().join('')}</div>`:'<div class="empty">No photos yet. Take one with Camera or save a drawing from Paint.</div>'}</div>`};
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if('cam' in t.dataset)openApp('camera');else if('paint' in t.dataset)openApp('paint');
+  else if(t.dataset.o)openApp('view',+t.dataset.o);
+  else if(t.dataset.x){pics.splice(+t.dataset.x,1);save('pics',pics);draw()}};
+ const iv=setInterval(()=>{if(b.dataset.n!=pics.length){b.dataset.n=pics.length;draw()}},700);w.onClose=()=>clearInterval(iv);b.dataset.n=pics.length;draw()}
+/* ---------- Recorder ---------- */
+let recs=[];
+function renderRecorder(b,w){let mr=null,chunks=[],t0=0,iv=0;
+ const draw=()=>{b.innerHTML=`<div class="rec"><div class="big rect">${mr?fmt(Date.now()-t0):'0:00'}</div><button class="recb${mr?' on':''}" aria-label="${mr?'Stop recording':'Start recording'}"><i></i></button><p class="mut">${mr?'Recording… press to stop':'Press to record from the microphone'}</p>
+  <div class="recl">${recs.map((r,i)=>`<div class="recr"><span>${esc(r.n)}<small>${fmt(r.d)}</small></span><audio controls src="${r.u}"></audio><button class="tx" data-x="${i}" aria-label="Delete recording">×</button></div>`).reverse().join('')}</div></div>`};
+ const stop=()=>{if(mr&&mr.state!=='inactive')mr.stop()};
+ b.onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.x){URL.revokeObjectURL(recs[+t.dataset.x].u);recs.splice(+t.dataset.x,1);draw();return}
+  if(!t.classList.contains('recb'))return;
+  if(mr)return stop();
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];mr=new MediaRecorder(s);t0=Date.now();
+   mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(x=>x.stop());clearInterval(iv);const d=Date.now()-t0;recs.push({n:'Recording '+(recs.length+1),d,u:URL.createObjectURL(new Blob(chunks,{type:mr.mimeType}))});mr=null;draw()};
+   mr.start();iv=setInterval(()=>{const e=$('.rect',b);if(e)e.textContent=fmt(Date.now()-t0);if(Date.now()-t0>6e5)stop()},250);draw()}
+  catch(err){toast('No microphone',err.name==='NotAllowedError'?'Microphone access was blocked.':'Plug in a microphone and try again.')}};
+ w.onClose=stop;draw()}
+/* ---------- Converter ---------- */
+const CONV={Length:{m:1,km:1e3,cm:.01,mm:.001,mi:1609.344,yd:.9144,ft:.3048,in:.0254},
+ Weight:{kg:1,g:.001,mg:1e-6,t:1e3,lb:.45359237,oz:.028349523125},
+ Temperature:{'°C':0,'°F':0,K:0},
+ Volume:{L:1,mL:.001,'m³':1e3,gal:3.785411784,qt:.946352946,cup:.24,'fl oz':.0295735295625},
+ Speed:{'km/h':1,'m/s':3.6,mph:1.609344,knot:1.852},
+ Data:{B:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824},
+ Area:{'m²':1,'km²':1e6,ha:1e4,acre:4046.8564224,'ft²':.09290304}};
+let CV=load('conv',{k:'Length',a:'km',b:'mi',v:'10'});
+const tconv=(v,a,b)=>{const c=a==='°C'?v:a==='°F'?(v-32)*5/9:v-273.15;return b==='°C'?c:b==='°F'?c*9/5+32:c+273.15};
+function renderConverter(b,w){
+ const calc=()=>{const v=parseFloat(CV.v);if(!isFinite(v))return'';const u=CONV[CV.k];const r=CV.k==='Temperature'?tconv(v,CV.a,CV.b):v*u[CV.a]/u[CV.b];return+r.toPrecision(10)+''};
+ const opts=s=>Object.keys(CONV[CV.k]).map(k=>`<option${k===s?' selected':''}>${esc(k)}</option>`).join('');
+ const draw=()=>{b.innerHTML=`<div class="cv"><div class="seg">${Object.keys(CONV).map(k=>`<button class="${CV.k===k?'sel':''}" data-k="${k}">${k}</button>`).join('')}</div>
+  <div class="cvr"><input class="fld cvi" inputmode="decimal" value="${esc(CV.v)}" aria-label="Value"><select class="fld" data-s="a" aria-label="From unit">${opts(CV.a)}</select></div>
+  <button class="btn g cvs" aria-label="Swap units">⇅ Swap</button>
+  <div class="cvr"><output class="fld cvo">${calc()}</output><select class="fld" data-s="b" aria-label="To unit">${opts(CV.b)}</select></div>
+  <p class="mut cvf">${esc(CV.v||0)} ${esc(CV.a)} = ${calc()||'–'} ${esc(CV.b)}</p></div>`;
+  $('.cvi',b).oninput=e=>{CV.v=e.target.value;save('conv',CV);$('.cvo',b).textContent=calc();$('.cvf',b).textContent=`${CV.v||0} ${CV.a} = ${calc()||'–'} ${CV.b}`};
+  $$('select',b).forEach(s=>s.onchange=()=>{CV[s.dataset.s]=s.value;save('conv',CV);draw()})};
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.k){CV.k=t.dataset.k;const u=Object.keys(CONV[CV.k]);CV.a=u[0];CV.b=u[1];save('conv',CV);draw()}
+  else if(t.classList.contains('cvs')){[CV.a,CV.b]=[CV.b,CV.a];save('conv',CV);draw()}};
+ draw()}
+/* ---------- Memory: match the pairs ---------- */
+function renderMemory(b,w){const ics=['notes','files','music','cal','clock','paint','camera','weather'],cols=['#f2a900','#2f7cf6','#8b5cf6','#e5484d','#3d4350','#e0428a','#0f9fb5','#f08c00'];
+ let cards,open,done,moves,lock,t0,best=load('memBest',0);
+ const deal=()=>{cards=[...ics,...ics].map((k,i)=>({k,c:cols[ics.indexOf(k)],r:Math.random()})).sort((x,y)=>x.r-y.r);open=[];done=new Set();moves=0;lock=false;t0=0;draw()};
+ const draw=()=>{b.innerHTML=`<div class="mem"><div class="memh"><span>Moves <b>${moves}</b></span><span>Pairs <b>${done.size/2}/8</b></span><span>Best <b>${best||'–'}</b></span><button class="btn g" data-new>New game</button></div>
+  <div class="memg">${cards.map((c,i)=>{const up=open.includes(i)||done.has(i);return`<button class="mc${up?' up':''}${done.has(i)?' ok':''}" data-i="${i}" aria-label="${up?APPS[c.k]?.n||c.k:'Hidden card'}">${up?tile(c.c,c.k):'<span></span>'}</button>`}).join('')}</div></div>`};
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;if('new' in t.dataset)return deal();
+  const i=+t.dataset.i;if(lock||isNaN(i)||open.includes(i)||done.has(i))return;if(!t0)t0=Date.now();
+  open.push(i);blip(660,.04);
+  if(open.length===2){moves++;const[a,c]=open;
+   if(cards[a].k===cards[c].k){done.add(a);done.add(c);open=[];blip(990,.08);
+    if(done.size===16){if(!best||moves<best){best=moves;save('memBest',best)}draw();toast('You matched them all',`${moves} moves in ${fmt(Date.now()-t0)}.`);return}}
+   else{lock=true;draw();setTimeout(()=>{open=[];lock=false;draw()},800);return}}
+  draw()};
+ deal()}
 function renderSettings(b,w){const draw=()=>{b.innerHTML=`<div class="set">
  <h3>Appearance</h3><div class="seg" data-k="theme">${['light','dark','auto'].map(t=>`<button class="${S.theme===t?'sel':''}" data-v="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
  <h3>Accent colour</h3><div class="accs">${ACC.map(c=>`<button class="${S.accent===c?'sel':''}" style="background:${c}" data-acc="${c}" aria-label="Accent ${c}"></button>`).join('')}</div>
