@@ -33,8 +33,16 @@ Wi-Fi, Bluetooth, focus, dark mode, brightness and volume in one place. On the b
 
 ![Quick settings](docs/screenshots/quick-settings.png)
 
+### A real terminal and Task Manager
+On the bootable Halo, Terminal is a real `bash` shell running as the `halo` user in a pseudo-terminal, drawn with [xterm.js](https://xtermjs.org). Colours, `top`, `nano`, Ctrl+C and resizing all work. Ctrl+Shift+C and Ctrl+Shift+V copy and paste.
+
+Task Manager lists every running process from `/proc`, with its CPU and memory use, and can end your own programs. It refuses to end system processes. In the web version, Terminal is a simple built-in shell and Task Manager lists Halo's windows.
+
+![Terminal and Task Manager](docs/screenshots/terminal-taskmgr.png)
+*Captured with `halod` serving the desktop, as on the booted OS.*
+
 ### Apps
-Notes, Files, Terminal, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
+Notes, Files, Terminal, Task Manager, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
 
 - **Weather:** current conditions and a 7-day forecast for any city (Open-Meteo, no account needed).
 - **Camera and Photos:** take photos with a webcam; Photos shows them alongside your Paint drawings.
@@ -56,11 +64,13 @@ Notes, Files, Terminal, Calculator, Paint, Calendar, Tasks, Clock, Music, Monito
 | Layer | Language | What it does |
 |---|---|---|
 | Kernel, display (cage or X11) | C | Debian 12 Linux kernel; a Wayland kiosk on real GPUs, plain X11 on basic graphics |
-| `halod` | Rust | System service on `127.0.0.1:7777`: Wi-Fi, volume, brightness, battery, files, saved data, power |
+| `halod` | Rust | System service on `127.0.0.1:7777`: Wi-Fi, volume, brightness, battery, files, saved data, power, shells in pseudo-terminals, the process list |
 | Desktop and apps | HTML / JS | [`index.html`](index.html), shown full screen in Chromium |
 | Build and test scripts | Bash, Python | [`build-iso.sh`](build-iso.sh), [`test-vm.sh`](test-vm.sh), [`screenshots.py`](screenshots.py) |
 
-`halod` only answers requests from the desktop itself (local host, same-origin, a custom header on every change), only reads inside `/home/halo` and `/media`, and only writes inside `/home/halo`.
+`halod` only answers requests from the desktop itself (local host, same-origin, a custom header on every change), only reads inside `/home/halo` and `/media`, and only writes inside `/home/halo`. Shells it starts drop root and run as `halo`, and it only ends processes that belong to `halo`.
+
+`vendor/xterm` holds xterm.js 5.5.0 and its fit addon (MIT licence, see `vendor/xterm/LICENSE`), so the terminal works offline.
 
 ## Try it
 
@@ -91,4 +101,5 @@ The photos in [`wallpapers/`](wallpapers) come from [NASA's image library](https
 pip install playwright && python -m playwright install chromium
 python screenshots.py              # desktop features, from index.html
 bash test-vm.sh <out> uefi 90      # real boot capture (copy shot-uefi-90.png to docs/screenshots/real-boot.png)
+# terminal-taskmgr.png needs halod running (real shell and processes), so it is captured separately
 ```

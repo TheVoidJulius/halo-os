@@ -118,6 +118,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .side button.it small{display:block;opacity:.7;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .btn{background:var(--ac);color:#fff;border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px;min-height:36px}
 .btn.g{background:var(--hov);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
 .fld{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:transparent}
 .ned{display:flex;flex-direction:column;height:100%}
 .ned input{border:0;background:transparent;font-size:24px;font-weight:700;padding:16px 20px 4px;outline:none}
@@ -128,6 +129,22 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .term .e{color:#ff8a7a}
 .term input{background:transparent;border:0;outline:none;color:inherit;font:inherit;width:60%}
 .term pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.xt{position:absolute;inset:8px 6px 6px 12px}
+.xt .xterm-viewport::-webkit-scrollbar{width:8px}.xt .xterm-viewport::-webkit-scrollbar-thumb{background:#2c3a33;border-radius:4px}
+.tmg{display:flex;flex-direction:column;height:100%;min-height:0}
+.tmh{display:grid;grid-template-columns:1fr 1.4fr .7fr;gap:10px;padding:14px 14px 8px}
+.tmm{background:var(--hov);border-radius:12px;padding:10px 12px}.tmm small{display:block;color:var(--sub);font-size:12px}.tmm b{font-size:18px}
+.tmm i{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.tmm u{display:block;height:100%;width:0;background:var(--ac);transition:width .5s}
+.tmc{display:flex;gap:12px;align-items:center;padding:4px 14px 8px}.tmc .fld{flex:1}.tmall{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);white-space:nowrap}
+.tmt{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tmt table{width:100%;border-collapse:collapse;font-size:13px}
+.tmt th{position:sticky;top:0;background:var(--solid);text-align:left;font-weight:600;color:var(--sub);padding:7px 10px;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+.tmt th.dn::after{content:' \2193'}.tmt th.up::after{content:' \2191'}
+.tmt td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tmt td:first-child{max-width:330px;overflow:hidden;text-overflow:ellipsis}.tmt td small{display:block;color:var(--sub);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.tmt th:nth-child(n+2),.tmt td:nth-child(n+2){text-align:right}
+.tmt tr[data-p]{cursor:default}.tmt tr[data-p]:hover{background:var(--hov)}.tmt tr.sel{background:color-mix(in srgb,var(--ac) 18%,transparent)!important}.tmt tr.k{opacity:.6}
+.tmf{display:flex;gap:8px;align-items:center;padding:10px 14px}.tmi{flex:1;font-size:13px;color:var(--sub);min-width:0}
 .calc{display:flex;flex-direction:column;height:100%;padding:12px;gap:10px;background:light-dark(#f2f3f5,#14161b)}
 .calc .scr{text-align:right;padding:8px 6px}
 .calc .ex{color:var(--sub);font-size:14px;min-height:20px;overflow-wrap:anywhere}
@@ -423,6 +440,7 @@ const I={
  tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
  mon:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+ taskmgr:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
  weather:'<circle cx="8" cy="9" r="3"/><path d="M8 3v1M3 9h1M4.5 5.5l.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.3A2.9 2.9 0 0 0 9 20z"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m3 17 5-4 4 3 3-2 6 4"/>',
@@ -480,6 +498,7 @@ const APPS={
  clock:{n:'Clock',c:'#3d4350',w:560,h:440,r:renderClock},
  music:{n:'Music',c:'#8b5cf6',w:520,h:540,r:renderMusic},
  mon:{n:'Monitor',c:'#14a38b',w:560,h:440,r:renderMon},
+ taskmgr:{n:'Task Manager',c:'#0b7285',w:720,h:520,r:renderTaskMgr},
  snake:{n:'Snake',c:'#2e9e5b',w:540,h:460,r:renderSnake},
  weather:{n:'Weather',c:'#f08c00',w:620,h:430,r:renderWeather},
  camera:{n:'Camera',c:'#0f9fb5',w:640,h:460,r:renderCamera},
@@ -578,7 +597,8 @@ const KIND=[['img',/\.(png|jpe?g|gif|webp|svg)$/i,'#14a38b','view'],['txt',/\.(t
 const kindOf=name=>KIND.find(k=>k[1].test(name));
 function openFile(path,name){const k=kindOf(name);if(!k)return toast('No app opens this file yet',name);openApp('view',{url:'/api/file?path='+encodeURIComponent(path),name,kind:k[0]})}
 /* ---------- Terminal ---------- */
-function renderTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div class="term"><pre class="out"></pre><div><span class="p">you@halo ~ $</span> <input aria-label="Command" spellcheck="false" autocomplete="off"></div></div>';
+function renderTerm(b,w){if(NATIVE)return renderRealTerm(b,w);renderSimpleTerm(b,w)}
+function renderSimpleTerm(b,w,note){b.style.background='#0f1412';b.innerHTML='<div class="term"><pre class="out"></pre><div><span class="p">you@halo ~ $</span> <input aria-label="Command" spellcheck="false" autocomplete="off"></div></div>';
  const out=$('.out',b),inp=$('input',b),hist=[];let hi=0;
  const say=(t,c)=>{out.innerHTML+=(c?`<span class="${c}">${esc(t)}</span>`:esc(t))+'\n';b.scrollTop=b.scrollHeight};
  const C={help:()=>'Commands: ls [folder], cat <note>, open <app>, echo <text>, calc <sum>, date, whoami, theme light|dark|auto, wall, notes, neofetch, sys, wifi, clear',
@@ -594,10 +614,75 @@ function renderTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div class="t
   wifi:()=>{if(!NATIVE)return['wifi: only on the bootable Halo','e'];H('/api/wifi').then(l=>say(l.map(n=>`${n.active?'*':' '} ${String(n.signal).padStart(3)}%  ${n.secure?'secured':'open   '}  ${n.ssid}`).join('\n')||'No networks found')).catch(e=>say(e.message,'e'));return null},
   neofetch:()=>`   ( o )     you@halo\n  (  O  )    OS: Halo 1.0 (web)\n   ( o )     Shell: halo-sh\n             Windows open: ${W.length}\n             Theme: ${isDark()?'dark':'light'}  Accent: ${S.accent}\n             Screen: ${innerWidth}x${innerHeight}`,
   clear:()=>{out.innerHTML='';return null}};
- say('Halo shell 1.0. Type help to see commands.');
+ if(note)say(note,'e');say('Halo shell 1.0. Type help to see commands.');
  inp.onkeydown=e=>{if(e.key==='Enter'){const v=inp.value.trim();inp.value='';if(!v)return;hist.push(v);hi=hist.length;say('you@halo ~ $ '+v,'p');const [c,...r]=v.split(' ');const f=C[c];if(!f)return say(c+': command not found. Try help','e');const o=f(r.join(' ').trim());if(o!=null)Array.isArray(o)?say(o[0],o[1]):say(o)}
   else if(e.key==='ArrowUp'){hi=Math.max(0,hi-1);inp.value=hist[hi]||''}else if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||''}};
  b.onclick=()=>inp.focus()}
+/* Real terminal (bootable Halo): bash in a pseudo-terminal inside halod, drawn by xterm.js (vendor/xterm, MIT) */
+let xtP=null;
+function loadXterm(){if(xtP)return xtP;
+ const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/xterm/xterm.css';document.head.appendChild(l);
+ const sc=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s)});
+ return xtP=sc('vendor/xterm/xterm.js').then(()=>sc('vendor/xterm/addon-fit.js')).catch(e=>{xtP=null;throw e})}
+function renderRealTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div class="xt"></div>';const box=$('.xt',b);
+ let t,fit,id=null,alive=false,closed=false,q='',sending=false,ro;
+ const post=(p,o)=>H('/api/term/'+p,{method:'POST',body:JSON.stringify(Object.assign({id},o))});
+ const flush=async()=>{if(sending||!q||!alive)return;sending=true;const d=q;q='';try{await post('write',{data:d})}catch(e){}sending=false;flush()};
+ const poll=async()=>{let fails=0;while(alive&&!closed){try{const o=await post('read');fails=0;
+   if(o.data){const s=atob(o.data),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);t.write(u)}
+   if(!o.alive){alive=false;t.write('\r\n\x1b[2m[The shell has ended. Press Enter to start a new one.]\x1b[0m\r\n')}}
+  catch(e){if(closed)return;if(/closed/.test(e.message)||++fails>5){alive=false;t.write(`\r\n\x1b[31m[${e.message}. Press Enter to start a new shell.]\x1b[0m\r\n`);return}await new Promise(r=>setTimeout(r,800))}}};
+ const start=async()=>{try{fit.fit();const r=await H('/api/term/open',{method:'POST',body:JSON.stringify({cols:t.cols,rows:t.rows})});id=r.id;alive=true;poll()}
+  catch(e){t.write(`\x1b[31mCould not start a shell: ${e.message}\x1b[0m\r\nPress Enter to try again.\r\n`)}};
+ loadXterm().then(()=>{if(closed)return;
+  t=new Terminal({fontFamily:'"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace',fontSize:14,lineHeight:1.15,cursorBlink:true,scrollback:5000,
+   theme:{background:'#0f1412',foreground:'#d6f5e3',cursor:'#7ee2a8',cursorAccent:'#0f1412',selectionBackground:'#2f5a46',green:'#7ee2a8',brightGreen:'#a6f0c4',blue:'#6cb6ff',brightBlue:'#9fcfff',red:'#ff8a7a'}});
+  fit=new FitAddon.FitAddon();t.loadAddon(fit);t.open(box);fit.fit();t.focus();w.term=t;
+  /* Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in most Linux terminals */
+  t.attachCustomKeyEventHandler(e=>{if(e.type!=='keydown'||!e.ctrlKey||!e.shiftKey)return true;const k=e.key.toLowerCase();
+   if(k==='c'){const s=t.getSelection();if(s)navigator.clipboard?.writeText(s).catch(()=>{});return false}
+   if(k==='v'){navigator.clipboard?.readText().then(x=>{if(x){q+=x;flush()}}).catch(()=>toast('Paste blocked','Right-click is not available, so type it for now'));return false}return true});
+  t.onData(d=>{if(!alive){if(d==='\r'){t.reset();start()}return}q+=d;flush()});
+  let rt;t.onResize(({cols,rows})=>{clearTimeout(rt);rt=setTimeout(()=>{if(alive)post('resize',{cols,rows}).catch(()=>{})},120)});
+  ro=new ResizeObserver(()=>{if(box.clientWidth)try{fit.fit()}catch(e){}});ro.observe(box);
+  b.addEventListener('pointerdown',()=>setTimeout(()=>t.focus()));start()})
+ .catch(e=>{if(!closed)renderSimpleTerm(b,w,'The full terminal could not load ('+e.message+'), so this is the simple Halo shell.')});
+ w.onClose=()=>{closed=true;ro&&ro.disconnect();if(alive&&id!=null)post('close').catch(()=>{});alive=false;t&&t.dispose()}}
+/* ---------- Task Manager ---------- */
+function renderTaskMgr(b,w){let rows=[],sel=null,sort='cpu',desc=true,all=false,q='',info=null,timer=null,closed=false,confirmPid=null;
+ b.innerHTML=`<div class="tmg"><div class="tmh"><div class="tmm"><small>CPU</small><b data-k="cpu">–</b><i><u data-b="cpu"></u></i></div><div class="tmm"><small>Memory</small><b data-k="mem">–</b><i><u data-b="mem"></u></i></div><div class="tmm"><small>${NATIVE?'Processes':'Windows'}</small><b data-k="n">–</b></div></div>
+  <div class="tmc"><input class="fld" placeholder="Search by name or command" aria-label="Search processes">${NATIVE?'<label class="tmall"><input type="checkbox"> Show system processes</label>':''}</div>
+  <div class="tmt"><table><thead><tr><th data-s="name">Name</th><th data-s="pid">${NATIVE?'PID':'Window'}</th><th data-s="cpu">CPU</th><th data-s="mem">Memory</th><th data-s="user">User</th></tr></thead><tbody></tbody></table></div>
+  <div class="tmf"><span class="tmi"></span><button class="btn g" data-end disabled>End process</button><button class="btn" data-kill disabled style="background:#e5484d">Force end</button></div></div>`;
+ const tb=$('tbody',b),fi=$('.tmi',b),eb=$('[data-end]',b),kb=$('[data-kill]',b);
+ const fmt=x=>x>=1073741824?(x/1073741824).toFixed(1)+' GB':x>=1048576?(x/1048576).toFixed(0)+' MB':x>0?(x/1024).toFixed(0)+' KB':'–';
+ const set=(k,v)=>{$(`[data-k="${k}"]`,b).textContent=v},bar=(k,p)=>{$(`[data-b="${k}"]`,b).style.width=Math.max(0,Math.min(100,p))+'%'};
+ const isDesk=r=>/^(chromium|chrome|cage|Xorg|xinit)$/.test(r.name)&&r.mine;
+ const draw=()=>{let v=rows.filter(r=>all||!NATIVE||r.mine).filter(r=>!q||(r.name+' '+r.cmd+' '+r.pid).toLowerCase().includes(q));
+  v.sort((a,c)=>{const x=a[sort],y=c[sort];const d=typeof x==='string'?x.localeCompare(y):x-y;return (desc?-d:d)||a.pid-c.pid});
+  $$('th',b).forEach(h=>h.className=h.dataset.s===sort?(desc?'dn':'up'):'');
+  tb.innerHTML=v.map(r=>`<tr data-p="${r.pid}" class="${r.pid===sel?'sel':''}${r.kernel?' k':''}" title="${esc(r.cmd||r.name)}"><td><b>${esc(r.name)}</b>${r.cmd&&NATIVE?`<small>${esc(r.cmd)}</small>`:''}</td><td>${r.pid}</td><td>${NATIVE?r.cpu.toFixed(1)+'%':'–'}</td><td>${fmt(r.mem)}</td><td>${esc(r.user)}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">${q?'Nothing matches':'Nothing running'}</td></tr>`;
+  const s=rows.find(r=>r.pid===sel);
+  if(!s){sel=null;fi.textContent=NATIVE?'Select a process to end it.':'This is the web version: it lists Halo’s windows. On the bootable Halo it lists every real process.'}
+  else fi.textContent=confirmPid===s.pid?(isDesk(s)?'This is Halo’s desktop: ending it restarts the desktop and closes every window. Press again to confirm.':`End ${s.name}? Unsaved work in it is lost. Press again to confirm.`):!s.mine&&NATIVE?`${s.name} is a system process, so Halo won’t end it.`:`${s.name} · ${s.threads||1} thread${s.threads>1?'s':''} · state ${s.state||'running'}`;
+  eb.disabled=kb.disabled=!s||!s.mine;eb.textContent=confirmPid===sel&&sel?'Yes, end it':'End process'};
+ const load=async()=>{if(closed)return;clearTimeout(timer);
+  try{if(NATIVE){info=await H('/api/procs');rows=info.procs;set('cpu',info.cpu.toFixed(0)+'%');bar('cpu',info.cpu);const used=info.memTotal-info.memAvailable;set('mem',fmt(used)+' of '+fmt(info.memTotal));bar('mem',used/info.memTotal*100);set('n',rows.filter(r=>!r.kernel).length)}
+   else{rows=W.filter(x=>x!==w).map(x=>({pid:x.id,name:APPS[x.app].n,cmd:'',user:'you',cpu:0,mem:0,mine:true,win:x,state:x.min?'minimised':'open'}));
+    const m=performance.memory;set('cpu',navigator.hardwareConcurrency+' threads');bar('cpu',0);set('mem',m?fmt(m.usedJSHeapSize)+' page':'n/a');bar('mem',m?m.usedJSHeapSize/m.jsHeapSizeLimit*100:0);set('n',rows.length)}
+   draw()}catch(e){fi.textContent='Could not read processes: '+e.message}
+  if(!closed)timer=setTimeout(load,w.min?6000:2000)};
+ const end=async force=>{const s=rows.find(r=>r.pid===sel);if(!s)return;
+  if(!force&&confirmPid!==s.pid){confirmPid=s.pid;draw();return}confirmPid=null;
+  if(!NATIVE){close(s.win);sel=null;return load()}
+  try{await H('/api/procs/kill',{method:'POST',body:JSON.stringify({pid:s.pid,force})});toast(force?'Process force-ended':'Asked '+s.name+' to close',`PID ${s.pid}`);sel=null}
+  catch(e){toast('Could not end '+s.name,e.message)}setTimeout(load,400)};
+ $('thead',b).onclick=e=>{const h=e.target.closest('th');if(!h)return;if(sort===h.dataset.s)desc=!desc;else{sort=h.dataset.s;desc=/cpu|mem/.test(sort)}draw()};
+ tb.onclick=e=>{const r=e.target.closest('tr[data-p]');if(!r)return;const p=+r.dataset.p;if(p!==sel)confirmPid=null;sel=p;draw()};
+ $('.tmc .fld',b).oninput=e=>{q=e.target.value.toLowerCase();draw()};
+ if($('.tmall input',b))$('.tmall input',b).onchange=e=>{all=e.target.checked;draw()};
+ eb.onclick=()=>end(false);kb.onclick=()=>end(true);
+ w.onClose=()=>{closed=true;clearTimeout(timer)};load()}
 /* ---------- Calculator ---------- */
 function calc(s){s=String(s).replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**');if(!/^[\d+\-*/().%\s]+$/.test(s)||!/\d/.test(s))return null;try{const v=Function('"use strict";return('+s+')')();return Number.isFinite(v)?+v.toPrecision(12):null}catch(e){return null}}
 function renderCalc(b,w){let ex='',done=false;const K=['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];
@@ -966,7 +1051,7 @@ const tog=(id,e)=>{e.stopPropagation();const p=$(id),was=p.classList.contains('s
 $('#lb').onclick=e=>tog('#lm',e);$('#qb').onclick=e=>{$('#wf').style.display='none';$('#qmain').style.display='';quick();tog('#qs',e);sysRefresh()};$('#sb').onclick=e=>{e.stopPropagation();openLauncher()};
 os.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')&&!e.target.closest('.bar button'))hidePops()});
 os.addEventListener('contextmenu',e=>{if(e.target.closest('.win,.dock,.bar,.pop'))return;e.preventDefault();hidePops();const m=$('#cm');m.classList.add('show');m.style.left=Math.min(e.clientX,innerWidth-220)+'px';m.style.top=Math.min(e.clientY,innerHeight-200)+'px'});
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#ln').classList.contains('show')?hidePops():openLauncher()}else if(e.key==='Escape')hidePops();else if(e.altKey&&e.key.toLowerCase()==='w'){const t=top();if(t){e.preventDefault();close(t)}}});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.xterm')&&!e.altKey)return;/* keys belong to the shell */if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#ln').classList.contains('show')?hidePops():openLauncher()}else if(e.key==='Escape')hidePops();else if(e.altKey&&e.key.toLowerCase()==='w'){const t=top();if(t){e.preventDefault();close(t)}}});
 addEventListener('resize',()=>{const a=area();W.forEach(w=>{if(w.max)Object.assign(w,{x:0,y:a.y,w:a.w,h:a.h});w.x=Math.min(w.x,Math.max(0,a.w-120));w.y=Math.min(w.y,a.y+a.h-60);place(w)})});
 /* ---------- clock ---------- */
 function tick(){const d=new Date(),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('#clock').textContent=d.toLocaleDateString([],{weekday:'short'})+' '+t;$('#wt').textContent=t;$('#wd').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}

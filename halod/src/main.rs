@@ -18,19 +18,30 @@
 //!   PUT  /api/file?path=                   write bytes (inside /home/halo only)
 //!   GET  /api/store, PUT /api/store        Halo's saved state (a JSON object)
 //!   POST /api/power        {action: poweroff|reboot|suspend}
+//!   POST /api/term/open    {cols, rows}    start a shell for the halo user: {id}
+//!   POST /api/term/read    {id}            wait up to 20 s for output: {data (base64), alive}
+//!   POST /api/term/write   {id, data}      send keystrokes (text)
+//!   POST /api/term/resize  {id, cols, rows}
+//!   POST /api/term/close   {id}
+//!   GET  /api/procs                        {cpu, memTotal, memAvailable, procs:[{pid, ppid, name, cmd, user, state, cpu, mem, threads, kernel, mine}]}
+//!   POST /api/procs/kill   {pid, force?}   end one of the halo user's own processes
 
 use std::collections::BTreeMap;
-use std::fs;
+use std::ffi::CString;
+use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::io::FromRawFd;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
-const WEB_ROOT: &str = "/opt/halo";
+const WEB_ROOT: &str = "/opt/halo"; // HALOD_ROOT overrides it (for testing)
 const DATA_DIR: &str = "/var/lib/halo";
 const HOME: &str = "/home/halo";
 const FILE_ROOTS: &[&str] = &[HOME, "/media"];
@@ -348,6 +359,7 @@ fn send(st: &mut TcpStream, code: u16, ctype: &str, body: &[u8]) {
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        410 => "Gone",
         413 => "Payload Too Large",
         502 => "Bad Gateway",
         _ => "Internal Server Error",
@@ -662,6 +674,337 @@ fn mount_data() {
     }
 }
 
+// ---------------------------------------------------------------- users
+
+struct User {
+    uid: u32,
+    gid: u32,
+    name: String,
+    home: String,
+    shell: String,
+}
+
+fn passwd() -> Vec<User> {
+    fs::read_to_string("/etc/passwd")
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split(':').collect();
+            if f.len() < 7 {
+                return None;
+            }
+            Some(User { uid: f[2].parse().ok()?, gid: f[3].parse().ok()?, name: f[0].into(), home: f[5].into(), shell: f[6].into() })
+        })
+        .collect()
+}
+
+extern "C" {
+    fn posix_openpt(flags: i32) -> i32;
+    fn grantpt(fd: i32) -> i32;
+    fn unlockpt(fd: i32) -> i32;
+    fn ptsname_r(fd: i32, buf: *mut u8, len: usize) -> i32;
+    fn ioctl(fd: i32, req: u64, ...) -> i32;
+    fn setsid() -> i32;
+    fn setuid(uid: u32) -> i32;
+    fn setgid(gid: u32) -> i32;
+    fn initgroups(user: *const u8, gid: u32) -> i32;
+    fn getuid() -> u32;
+    fn kill(pid: i32, sig: i32) -> i32;
+}
+
+/// The person using Halo: the `halo` account (or HALOD_USER). When halod is not root
+/// (testing), whoever runs it.
+fn desktop_user() -> Option<User> {
+    let me = unsafe { getuid() };
+    let all = passwd();
+    if me != 0 {
+        return all.into_iter().find(|u| u.uid == me);
+    }
+    let want = std::env::var("HALOD_USER").unwrap_or_else(|_| "halo".into());
+    all.into_iter().find(|u| u.name == want)
+}
+
+// ---------------------------------------------------------------- terminal
+// A real login shell in a pseudo-terminal. The page polls for output (long poll) and posts keystrokes.
+
+const O_RDWR: i32 = 2;
+const O_NOCTTY: i32 = 0o400;
+const O_CLOEXEC: i32 = 0o2000000;
+const TIOCSWINSZ: u64 = 0x5414;
+const TIOCSCTTY: u64 = 0x540E;
+const MAX_TERMS: usize = 10;
+const TERM_BUF: usize = 2 << 20;
+
+#[repr(C)]
+struct WinSize {
+    row: u16,
+    col: u16,
+    xpx: u16,
+    ypx: u16,
+}
+
+struct Term {
+    id: u64,
+    pid: i32,
+    master: File,
+    out: Mutex<(Vec<u8>, bool)>, // pending output, shell still running
+    cv: Condvar,
+    seen: Mutex<Instant>,
+}
+
+static TERMS: Mutex<Vec<Arc<Term>>> = Mutex::new(Vec::new());
+static NEXT_TERM: AtomicU64 = AtomicU64::new(1);
+
+fn set_size(fd: i32, cols: u16, rows: u16) {
+    let ws = WinSize { row: rows.max(2), col: cols.max(10), xpx: 0, ypx: 0 };
+    unsafe { ioctl(fd, TIOCSWINSZ, &ws as *const WinSize) };
+}
+
+fn b64(d: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(d.len() * 4 / 3 + 4);
+    for c in d.chunks(3) {
+        let v = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            o.push(if i <= c.len() { T[(v >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    o
+}
+
+/// End shells that are finished or whose window stopped polling (page closed or reloaded).
+fn reap_terms() {
+    let mut ts = TERMS.lock().unwrap();
+    ts.retain(|t| {
+        let idle = t.seen.lock().unwrap().elapsed() > Duration::from_secs(90);
+        let dead = !t.out.lock().unwrap().1;
+        if idle && !dead {
+            unsafe { kill(t.pid, 1) }; // SIGHUP, like closing a terminal window
+        }
+        !(idle || dead && t.out.lock().unwrap().0.is_empty())
+    });
+}
+
+fn term_get(b: &J) -> Option<Arc<Term>> {
+    let id = b.get("id").and_then(J::as_num)? as u64;
+    let t = TERMS.lock().unwrap().iter().find(|t| t.id == id).cloned()?;
+    *t.seen.lock().unwrap() = Instant::now();
+    Some(t)
+}
+
+fn term_open(cols: u16, rows: u16) -> Result<u64, String> {
+    reap_terms();
+    if TERMS.lock().unwrap().len() >= MAX_TERMS {
+        return Err("Too many terminals open".into());
+    }
+    let u = desktop_user().ok_or("No user account to run the shell as")?;
+    let m = unsafe { posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC) };
+    if m < 0 {
+        return Err("No pseudo-terminal available".into());
+    }
+    let master = unsafe { File::from_raw_fd(m) };
+    let mut name = [0u8; 128];
+    if unsafe { grantpt(m) } != 0 || unsafe { unlockpt(m) } != 0 || unsafe { ptsname_r(m, name.as_mut_ptr(), name.len()) } != 0 {
+        return Err("Could not set up the terminal".into());
+    }
+    let end = name.iter().position(|&c| c == 0).unwrap_or(0);
+    let slave_path = String::from_utf8_lossy(&name[..end]).into_owned();
+    set_size(m, cols, rows);
+    let slave = fs::OpenOptions::new().read(true).write(true).custom_flags(O_NOCTTY).open(&slave_path).map_err(|e| e.to_string())?;
+    let io = |f: &File| f.try_clone().map(Stdio::from).map_err(|e| e.to_string());
+    let shell = if Path::new(&u.shell).exists() && !u.shell.ends_with("nologin") { u.shell.clone() } else { "/bin/bash".into() };
+    let home = if Path::new(&u.home).is_dir() { u.home.clone() } else { "/".into() };
+    let mut cmd = Command::new(&shell);
+    // Interactive (not login) shell: ~/.bash_profile starts the desktop, ~/.bashrc sets up the prompt.
+    cmd.arg("-i")
+        .env_clear()
+        .env("TERM", "xterm-256color")
+        .env("COLORTERM", "truecolor")
+        .env("LANG", "C.UTF-8")
+        .env("HOME", &home)
+        .env("USER", &u.name)
+        .env("LOGNAME", &u.name)
+        .env("SHELL", &shell)
+        .env("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+        .current_dir(&home)
+        .stdin(io(&slave)?)
+        .stdout(io(&slave)?)
+        .stderr(io(&slave)?);
+    // In the child: new session with the terminal as its controlling tty, then drop root.
+    let switch = if unsafe { getuid() } == 0 { Some((CString::new(u.name.clone()).map_err(|_| "bad user name")?, u.uid, u.gid)) } else { None };
+    unsafe {
+        cmd.pre_exec(move || {
+            if setsid() < 0 || ioctl(0, TIOCSCTTY, 0) < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if let Some((n, uid, gid)) = &switch {
+                if initgroups(n.as_ptr() as *const u8, *gid) != 0 || setgid(*gid) != 0 || setuid(*uid) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+            }
+            Ok(())
+        });
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("Could not start {}: {}", shell, e))?;
+    drop(slave);
+    let t = Arc::new(Term {
+        id: NEXT_TERM.fetch_add(1, Ordering::Relaxed),
+        pid: child.id() as i32,
+        master: master.try_clone().map_err(|e| e.to_string())?,
+        out: Mutex::new((Vec::new(), true)),
+        cv: Condvar::new(),
+        seen: Mutex::new(Instant::now()),
+    });
+    thread::spawn(move || {
+        let _ = child.wait();
+    });
+    let r = t.clone();
+    let mut rd = master;
+    thread::spawn(move || {
+        let mut buf = [0u8; 16384];
+        loop {
+            let got = rd.read(&mut buf);
+            let mut o = r.out.lock().unwrap();
+            match got {
+                Ok(k) if k > 0 => {
+                    o.0.extend_from_slice(&buf[..k]);
+                    if o.0.len() > TERM_BUF {
+                        let cut = o.0.len() - TERM_BUF;
+                        o.0.drain(..cut);
+                    }
+                    r.cv.notify_all();
+                }
+                _ => {
+                    o.1 = false; // EIO once the shell and everything it started have exited
+                    r.cv.notify_all();
+                    return;
+                }
+            }
+        }
+    });
+    let id = t.id;
+    TERMS.lock().unwrap().push(t);
+    Ok(id)
+}
+
+fn term_read(t: &Term) -> J {
+    let mut o = t.out.lock().unwrap();
+    if o.0.is_empty() && o.1 {
+        o = t.cv.wait_timeout(o, Duration::from_secs(20)).unwrap().0;
+        if !o.0.is_empty() {
+            drop(o);
+            thread::sleep(Duration::from_millis(8)); // gather a burst of output into one reply
+            o = t.out.lock().unwrap();
+        }
+    }
+    let data = b64(&o.0);
+    o.0.clear();
+    obj(vec![("data", s(&data)), ("alive", J::Bool(o.1))])
+}
+
+// ---------------------------------------------------------------- processes
+
+struct CpuPrev {
+    total: u64,
+    idle: u64,
+    procs: Vec<(i32, u64)>,
+}
+static CPU_PREV: Mutex<CpuPrev> = Mutex::new(CpuPrev { total: 0, idle: 0, procs: Vec::new() });
+
+fn proc_uid(pid: i32) -> Option<u32> {
+    let st = fs::read_to_string(format!("/proc/{}/status", pid)).ok()?;
+    st.lines().find(|l| l.starts_with("Uid:"))?.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// Every process from /proc, with its share of the whole machine's CPU since the last call.
+fn procs() -> J {
+    let mut prev = CPU_PREV.lock().unwrap();
+    let cpu_line = fs::read_to_string("/proc/stat").unwrap_or_default();
+    let f: Vec<u64> = cpu_line.lines().next().unwrap_or("").split_whitespace().skip(1).take(8).filter_map(|x| x.parse().ok()).collect();
+    let total: u64 = f.iter().sum();
+    let idle = f.get(3).copied().unwrap_or(0) + f.get(4).copied().unwrap_or(0);
+    let dt = total.saturating_sub(prev.total);
+    let busy = if prev.total > 0 && dt > 0 { 100.0 * (1.0 - idle.saturating_sub(prev.idle) as f64 / dt as f64) } else { 0.0 };
+    let users: BTreeMap<u32, String> = passwd().into_iter().map(|u| (u.uid, u.name)).collect();
+    let mine = desktop_user().map(|u| u.uid);
+    let me = std::process::id() as i32;
+    let mut now = Vec::new();
+    let mut list = Vec::new();
+    for e in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let pid: i32 = match e.file_name().to_str().and_then(|x| x.parse().ok()) {
+            Some(p) => p,
+            None => continue,
+        };
+        let stat = match fs::read_to_string(format!("/proc/{}/stat", pid)) {
+            Ok(t) => t,
+            Err(_) => continue, // ended while we looked
+        };
+        let (open, close) = match (stat.find('('), stat.rfind(')')) {
+            (Some(a), Some(b)) if b > a => (a, b),
+            _ => continue,
+        };
+        let name = &stat[open + 1..close];
+        let r: Vec<&str> = stat[close + 1..].split_whitespace().collect();
+        let num = |i: usize| r.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+        let ticks = num(11) + num(12);
+        now.push((pid, ticks));
+        let before = prev.procs.iter().find(|p| p.0 == pid).map(|p| p.1);
+        let cpu = match before {
+            Some(b) if dt > 0 => 100.0 * ticks.saturating_sub(b) as f64 / dt as f64,
+            _ => 0.0,
+        };
+        let ppid = num(1) as i32;
+        let raw = fs::read(format!("/proc/{}/cmdline", pid)).unwrap_or_default();
+        let mut cmd = String::from_utf8_lossy(&raw).replace('\0', " ").trim().to_string();
+        if cmd.len() > 300 {
+            let mut cut = 300;
+            while !cmd.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            cmd.truncate(cut);
+        }
+        let uid = proc_uid(pid).unwrap_or(0);
+        list.push(obj(vec![
+            ("pid", n(pid as f64)),
+            ("ppid", n(ppid as f64)),
+            ("name", s(name)),
+            ("cmd", s(&cmd)),
+            ("user", s(users.get(&uid).map(|x| x.as_str()).unwrap_or("?"))),
+            ("state", s(r.first().copied().unwrap_or("?"))),
+            ("cpu", n((cpu * 10.0).round() / 10.0)),
+            ("mem", n((num(21) * 4096) as f64)),
+            ("threads", n(num(17) as f64)),
+            ("kernel", J::Bool(raw.is_empty() && (ppid == 2 || pid == 2))),
+            ("mine", J::Bool(Some(uid) == mine && pid != me)),
+        ]));
+    }
+    *prev = CpuPrev { total, idle, procs: now };
+    drop(prev);
+    let meminfo = fs::read_to_string("/proc/meminfo").unwrap_or_default();
+    let mem = |k: &str| meminfo.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok()).unwrap_or(0.0) * 1024.0;
+    obj(vec![
+        ("cpu", n((busy * 10.0).round() / 10.0)),
+        ("cpus", n(thread::available_parallelism().map(|c| c.get() as f64).unwrap_or(1.0))),
+        ("memTotal", n(mem("MemTotal:"))),
+        ("memAvailable", n(mem("MemAvailable:"))),
+        ("procs", J::Arr(list)),
+    ])
+}
+
+fn end_process(pid: i32, force: bool) -> Result<(), (u16, &'static str)> {
+    if pid <= 1 || pid == std::process::id() as i32 {
+        return Err((403, "Halo can't end that process"));
+    }
+    let uid = proc_uid(pid).ok_or((404, "That process has already ended"))?;
+    if Some(uid) != desktop_user().map(|u| u.uid) {
+        return Err((403, "That's a system process. Ending it could stop Halo from working."));
+    }
+    if unsafe { kill(pid, if force { 9 } else { 15 }) } != 0 {
+        return Err((500, "Could not end it"));
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------- routes
 
 fn api(st: &mut TcpStream, req: &Req) {
@@ -719,6 +1062,47 @@ fn api(st: &mut TcpStream, req: &Req) {
                 None => fail(st, 404, "This screen has no adjustable backlight"),
             }
         }
+        ("POST", "/api/term/open") => {
+            let dim = |k: &str, d: f64| b.get(k).and_then(J::as_num).unwrap_or(d).clamp(2.0, 1000.0) as u16;
+            match term_open(dim("cols", 80.0), dim("rows", 24.0)) {
+                Ok(id) => send_json(st, 200, &obj(vec![("id", n(id as f64))])),
+                Err(e) => fail(st, 500, &e),
+            }
+        }
+        ("POST", "/api/term/read") | ("POST", "/api/term/write") | ("POST", "/api/term/resize") | ("POST", "/api/term/close") => {
+            let t = match term_get(&b) {
+                Some(t) => t,
+                None => return fail(st, 404, "That terminal has closed"),
+            };
+            match req.path.as_str() {
+                "/api/term/read" => send_json(st, 200, &term_read(&t)),
+                "/api/term/write" => {
+                    let d = b.get("data").and_then(J::as_str).unwrap_or("");
+                    match (&t.master).write_all(d.as_bytes()) {
+                        Ok(_) => ok(st),
+                        Err(_) => fail(st, 410, "The shell has exited"),
+                    }
+                }
+                "/api/term/resize" => {
+                    let dim = |k: &str| b.get(k).and_then(J::as_num).unwrap_or(0.0).clamp(2.0, 1000.0) as u16;
+                    set_size(std::os::unix::io::AsRawFd::as_raw_fd(&t.master), dim("cols"), dim("rows"));
+                    ok(st)
+                }
+                _ => {
+                    unsafe { kill(t.pid, 1) };
+                    TERMS.lock().unwrap().retain(|x| x.id != t.id);
+                    ok(st)
+                }
+            }
+        }
+        ("GET", "/api/procs") => send_json(st, 200, &procs()),
+        ("POST", "/api/procs/kill") => {
+            let pid = b.get("pid").and_then(J::as_num).unwrap_or(0.0) as i32;
+            match end_process(pid, b.get("force").and_then(J::as_bool).unwrap_or(false)) {
+                Ok(_) => ok(st),
+                Err((c, m)) => fail(st, c, m),
+            }
+        }
         ("GET", "/api/roots") => send_json(st, 200, &roots()),
         ("GET", "/api/files") => match list_dir(req.q("path")) {
             Ok(j) => send_json(st, 200, &j),
@@ -766,9 +1150,10 @@ fn api(st: &mut TcpStream, req: &Req) {
 
 fn static_file(st: &mut TcpStream, path: &str) {
     let rel = path.trim_start_matches('/');
-    let want = Path::new(WEB_ROOT).join(if rel.is_empty() { "index.html" } else { rel });
+    let root = fs::canonicalize(std::env::var("HALOD_ROOT").unwrap_or_else(|_| WEB_ROOT.into())).unwrap_or_else(|_| WEB_ROOT.into());
+    let want = root.join(if rel.is_empty() { "index.html" } else { rel });
     match fs::canonicalize(&want) {
-        Ok(f) if f.starts_with(WEB_ROOT) && f.is_file() => match fs::read(&f) {
+        Ok(f) if f.starts_with(&root) && f.is_file() => match fs::read(&f) {
             Ok(b) => send(st, 200, mime(&f), &b),
             Err(_) => fail(st, 500, "read failed"),
         },

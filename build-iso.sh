@@ -59,7 +59,7 @@ apt-get clean
 log "Halo files"
 mkdir -p "$R/opt/halo"
 cp "$KIT/index.html" "$R/opt/halo/index.html"
-rm -rf "$R/opt/halo/wallpapers"; cp -r "$KIT/wallpapers" "$R/opt/halo/wallpapers"
+rm -rf "$R/opt/halo/wallpapers" "$R/opt/halo/vendor"; cp -r "$KIT/wallpapers" "$KIT/vendor" "$R/opt/halo/"
 # Figtree, the font Halo is designed in, for offline use (falls back to Inter if the download fails)
 mkdir -p "$R/usr/share/fonts/truetype/figtree"
 curl -fsSL -o "$R/usr/share/fonts/truetype/figtree/Figtree.ttf" \
