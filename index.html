@@ -26,7 +26,9 @@ body{background:#0d2a2e;font:15px/1.45 Figtree,system-ui,sans-serif;-webkit-font
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-#wall{position:absolute;inset:0;width:100%;height:100%;transition:filter .2s,background-image .4s;background:#04060c center/cover no-repeat}
+#wall{position:absolute;inset:0;width:100%;height:100%;transition:filter .2s;background:#04060c;overflow:hidden}
+#wall .wl{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.4s ease}
+#wall .wl.on{opacity:1}
 /* top bar */
 .bar{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:1px solid var(--line);z-index:9000;font-weight:600;font-size:14px}
 .bar button{height:28px;padding:0 10px;border-radius:8px;display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -432,7 +434,7 @@ const I={
 };
 const tile=(c,ic)=>`<div class="tile" style="--c:${c}"><svg viewBox="0 0 24 24">${I[ic]}</svg></div>`;
 /* ---------- settings & data ---------- */
-const S=Object.assign({theme:'auto',accent:'#ff5a36',wall:0,mag:true,sounds:true},load('set',{}));
+const S=Object.assign({theme:'auto',accent:'#ff5a36',wall:0,mag:true,sounds:true,autoWall:true,wallMins:5},load('set',{}));
 let notes=load('notes',null)||[
  {id:1,title:'Welcome to Halo',body:'Everything here works.\n\n• Drag a window by its title bar; push it to the left or right edge to snap it to half the screen, or to the top to fill it.\n• Ctrl K opens search: find apps and notes, or type a sum like 240*1.18.\n• Right-click the desktop for shortcuts.\n• Settings changes the accent colour, wallpaper and light or dark mode.\n\nYour notes and drawings stay in this browser.',t:Date.now()},
  {id:2,title:'Groceries',body:'Oat milk\nLemons\nSourdough\nCoffee beans',t:Date.now()-36e5*5},
@@ -447,8 +449,15 @@ const WALLS=[
  {n:'Earthset',f:'earthset',c:'NASA (Artemis II)'},
  {n:'Aurora',f:'aurora',c:'NASA (International Space Station)'},
  {n:'Milky Way',f:'milky-way',c:'NASA (International Space Station)'}];
-function paintWall(){const w=WALLS[S.wall%WALLS.length],el=$('#wall'),im=new Image();
- im.onload=()=>{el.style.backgroundImage=`url("${im.src}")`};im.src=`wallpapers/${w.f}.jpg`}
+/* Each wallpaper is a layer that fades in over the old one; the old layer is removed afterwards */
+let wallAt=Date.now();
+function paintWall(){const w=WALLS[S.wall%WALLS.length],el=$('#wall'),im=new Image();wallAt=Date.now();
+ im.onload=()=>{const l=document.createElement('div');l.className='wl';l.style.backgroundImage=`url("${im.src}")`;el.appendChild(l);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add('on')));
+  setTimeout(()=>{while(el.firstChild!==l&&el.firstChild)el.firstChild.remove()},1600)};
+ im.src=`wallpapers/${w.f}.jpg`}
+/* Automatic change: checked every 10 s, so a new interval or a manual pick restarts the countdown */
+setInterval(()=>{if(S.autoWall&&Date.now()-wallAt>=S.wallMins*60000)nextWall()},10000);
 /* ---------- theme ---------- */
 function isDark(){if(S.theme!=='auto')return S.theme==='dark';const t=document.documentElement.dataset.theme;if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
 function applyTheme(){os.classList.toggle('l',S.theme==='light');os.classList.toggle('d',S.theme==='dark');os.style.setProperty('--ac',S.accent);os.style.setProperty('--stars',isDark()?'.8':'0');}
@@ -882,13 +891,15 @@ function renderSettings(b,w){const draw=()=>{b.innerHTML=`<div class="set">
  <h3>Accent colour</h3><div class="accs">${ACC.map(c=>`<button class="${S.accent===c?'sel':''}" style="background:${c}" data-acc="${c}" aria-label="Accent ${c}"></button>`).join('')}</div>
  <h3>Wallpaper</h3><div class="walls">${WALLS.map((x,i)=>`<button class="${S.wall===i?'sel':''}" data-w="${i}" title="${x.n}: ${x.c}"><img alt="" src="wallpapers/${x.f}-thumb.jpg"><span>${x.n}</span></button>`).join('')}</div>
  <p class="wcred">Photos: ${WALLS[S.wall%WALLS.length].c}</p>
+ <div class="row"><span>Change wallpaper automatically</span><button class="tg${S.autoWall?' on':''}" data-t="autoWall" aria-label="Change wallpaper automatically"></button></div>
+ ${S.autoWall?`<div class="row"><span>Every</span><div class="seg">${[1,5,15,30].map(m=>`<button class="${S.wallMins===m?'sel':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>`:''}
  <h3>Desktop</h3>
  <div class="row"><span>Magnify dock icons on hover</span><button class="tg${S.mag?' on':''}" data-t="mag" aria-label="Dock magnification"></button></div>
  <div class="row"><span>Interface sounds</span><button class="tg${S.sounds?' on':''}" data-t="sounds" aria-label="Sounds"></button></div>
  ${NATIVE?`<div class="row"><span>Storage<small style="display:block;color:var(--sub);font-size:13px">${SYS&&SYS.persistent?'Saving to your HALODATA drive.':'Not kept after shutdown. Plug in a USB drive named HALODATA and restart to keep notes and settings.'}</small></span></div>`:''}
  <div class="row" style="border:0"><span>Erase notes, drawings and settings</span><button class="btn g" data-reset>Reset</button></div></div>`};
  b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.v){S.theme=t.dataset.v}else if(t.dataset.acc){S.accent=t.dataset.acc}else if(t.dataset.w){S.wall=+t.dataset.w;paintWall()}else if(t.dataset.t){S[t.dataset.t]=!S[t.dataset.t]}
+  if(t.dataset.v){S.theme=t.dataset.v}else if(t.dataset.acc){S.accent=t.dataset.acc}else if(t.dataset.w){S.wall=+t.dataset.w;paintWall()}else if(t.dataset.m){S.wallMins=+t.dataset.m;wallAt=Date.now()}else if(t.dataset.t){S[t.dataset.t]=!S[t.dataset.t];wallAt=Date.now()}
   else if('reset' in t.dataset){try{Object.keys(localStorage).filter(k=>k.startsWith('halo.')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}else return;
   saveSet();applyTheme();quick();draw()};draw()}
 /* ---------- quick settings ---------- */
