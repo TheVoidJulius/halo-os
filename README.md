@@ -8,7 +8,7 @@ A friendly desktop operating system you can boot from a USB stick. Halo starts s
 ## Features
 
 ### Desktop
-A clock and today's agenda on the wallpaper and a dock that magnifies on hover. The wallpaper's sky changes with the time of day.
+A clock and today's agenda on the wallpaper and a dock that magnifies on hover. Five space wallpapers come built in: the Cosmic Cliffs from the James Webb telescope, Saturn backlit by the Sun, Earth setting behind the Moon, an aurora seen from orbit, and the Milky Way above Earth.
 
 ![Desktop](docs/screenshots/desktop.png)
 
@@ -72,6 +72,18 @@ Notes, Files, Terminal, Calculator, Paint, Calendar, Tasks, Clock, Music, Monito
 3. Boot from the stick. If the screen stays black, pick **Halo OS (safe graphics)** in the boot menu.
 
 **Keeping your data:** Halo runs from the stick, so changes are lost at shutdown. To keep them, add a partition formatted as ext4 and labelled `HALODATA`. Halo finds it and saves notes, settings and files there.
+
+## Wallpaper credits
+
+The photos in [`wallpapers/`](wallpapers) come from [NASA's image library](https://images.nasa.gov), cropped and resized to 2560×1600.
+
+| Wallpaper | Credit | NASA ID |
+|---|---|---|
+| Cosmic Cliffs | NASA, ESA, CSA, STScI (James Webb Space Telescope) | `carina_nebula` |
+| Saturn | NASA/JPL-Caltech/Space Science Institute (Cassini) | `PIA17172` |
+| Earthset | NASA (Artemis II) | `art002e021278` |
+| Aurora | NASA (International Space Station) | `iss043e059141` |
+| Milky Way | NASA (International Space Station) | `iss063e058447` |
 
 ## Updating the pictures
 

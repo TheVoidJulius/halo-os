@@ -3,12 +3,16 @@
 Run after any UI change:  python screenshots.py
 Needs: pip install playwright && python -m playwright install chromium
 (docs/screenshots/real-boot.png is a capture of the ISO booting in QEMU: refresh it with test-vm.sh.)"""
-import pathlib
+import functools, http.server, pathlib, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "docs" / "screenshots"
-URL = (ROOT / "index.html").as_uri()
+# Serve the folder over http (not file://), so wallpaper photos can be drawn into Photos' canvas
+_srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(
+    type("Quiet", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(ROOT)))
+threading.Thread(target=_srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{_srv.server_port}/index.html"
 OUT.mkdir(parents=True, exist_ok=True)
 
 def run(page, js):
@@ -32,7 +36,7 @@ def fresh(page, theme="light", wall=0):
     run(page, "openApp('settings')"); page.wait_for_timeout(300)
     page.click(f'.set [data-k="theme"] [data-v="{theme}"]')
     page.click(f'.set .walls [data-w="{wall}"]')
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(900)  # let the wallpaper photo load and fade in
     close_all(page)
     page.wait_for_timeout(300)
 
@@ -60,7 +64,7 @@ with sync_playwright() as p:
     fresh(page)
     shot(page, "desktop")
 
-    fresh(page)
+    fresh(page, wall=3)
     open_apps(page, "cal", "notes")
     place(page, "cal", 330, 70); place(page, "notes", 640, 300)
     shot(page, "notes-calendar")
@@ -70,39 +74,39 @@ with sync_playwright() as p:
     place(page, "music", 300, 80); place(page, "mon", 760, 260)
     shot(page, "dark-mode")
 
-    fresh(page)
+    fresh(page, wall=4)
     page.keyboard.press("Control+k"); page.wait_for_timeout(300)
     page.keyboard.type("240*1.18", delay=40); page.wait_for_timeout(400)
     shot(page, "launcher")
 
-    fresh(page)
+    fresh(page, wall=1)
     page.click('#dock [data-act="apps"]'); page.wait_for_timeout(500)
     shot(page, "all-apps")
 
-    fresh(page)
+    fresh(page, wall=2)
     page.click("#qb"); page.wait_for_timeout(500)
     shot(page, "quick-settings")
 
-    fresh(page)
+    fresh(page, wall=3)
     open_apps(page, "settings")
     shot(page, "settings")
 
-    fresh(page)
+    fresh(page, wall=0)
     open_apps(page, "files", "term")
     place(page, "files", 260, 70); place(page, "term", 700, 330)
     shot(page, "files-terminal")
 
-    fresh(page)
+    fresh(page, wall=4)
     open_apps(page, "tasks", "clock")
     place(page, "tasks", 260, 70); place(page, "clock", 760, 250)
     shot(page, "tasks-clock")
 
-    fresh(page, theme="dark")
+    fresh(page, theme="dark", wall=3)
     open_apps(page, "snake", "paint")
     place(page, "paint", 240, 60); place(page, "snake", 820, 200)
     shot(page, "paint-snake")
 
-    fresh(page)
+    fresh(page, wall=1)
     open_apps(page, "weather", "conv")
     page.wait_for_timeout(5000)  # forecast comes from the internet
     place(page, "weather", 230, 60); place(page, "conv", 800, 330)
@@ -112,13 +116,12 @@ with sync_playwright() as p:
     fresh(page, theme="dark", wall=2)
     # Sample photos: Halo's own wallpapers rendered to pictures
     run(page, "openApp('settings')"); page.wait_for_timeout(300)
-    run(page, """(async () => { const svgs = [...document.querySelectorAll('.set .walls svg')].map(s => s.outerHTML);
-        for (const s0 of [...svgs, ...svgs]) {
-        const s = s0.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" ');
-        const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); await im.decode();
-        const c = document.createElement('canvas'); c.width = 640; c.height = 400; c.getContext('2d').drawImage(im, 0, 0);
+    run(page, """window.__pics = (async () => { const srcs = [...document.querySelectorAll('.set .walls img')].map(i => i.src);
+        for (const s of [...srcs, ...srcs.slice(0, 3)]) {
+        const im = new Image(); im.src = s; await im.decode();
+        const c = document.createElement('canvas'); c.width = 320; c.height = 200; c.getContext('2d').drawImage(im, 0, 0, 320, 200);
         addPic(c.toDataURL('image/jpeg', .85)); } })()""")
-    page.wait_for_timeout(1500)
+    page.evaluate("window.__pics")  # waits for all sample photos; raises if one fails
     close_all(page)
     open_apps(page, "photos", "memory")
     place(page, "photos", 220, 60, 640, 520); place(page, "memory", 900, 150)
@@ -137,7 +140,7 @@ with sync_playwright() as p:
     page.click(next(f'.mc[data-i="{i}"]' for i in range(16) if "ok" not in page.get_attribute(f'.mc[data-i="{i}"]', "class")))
     shot(page, "photos-memory")
 
-    fresh(page)
+    fresh(page, wall=4)
     open_apps(page, "recorder", "calc")
     place(page, "recorder", 300, 70); place(page, "calc", 860, 160)
     page.click(".recb"); page.wait_for_timeout(2300); page.click(".recb"); page.wait_for_timeout(600)

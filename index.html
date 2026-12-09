@@ -26,7 +26,7 @@ body{background:#0d2a2e;font:15px/1.45 Figtree,system-ui,sans-serif;-webkit-font
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-#wall{position:absolute;inset:0;width:100%;height:100%;transition:filter .2s}
+#wall{position:absolute;inset:0;width:100%;height:100%;transition:filter .2s,background-image .4s;background:#04060c center/cover no-repeat}
 /* top bar */
 .bar{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:1px solid var(--line);z-index:9000;font-weight:600;font-size:14px}
 .bar button{height:28px;padding:0 10px;border-radius:8px;display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -157,7 +157,8 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .walls button{border-radius:12px;overflow:hidden;border:2px solid transparent;padding:0;text-align:left;font-size:13px;font-weight:600}
 .walls button.sel{border-color:var(--ac)}
-.walls svg{display:block;width:100%;height:72px}
+.walls img{display:block;width:100%;height:72px;object-fit:cover;background:#04060c}
+.wcred{font-size:11.5px;color:var(--sub);margin:8px 2px 0}
 .walls span{display:block;padding:5px 8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .tg{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
@@ -353,7 +354,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 <body>
 <div id="boot"><div><div class="lg"></div><div class="pb"><i></i></div></div></div>
 <div class="os" id="os">
-  <svg id="wall" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1600 1000" aria-hidden="true"></svg>
+  <div id="wall" aria-hidden="true"></div>
   <div class="wid" id="wid"><div class="t" id="wt">9:41</div><div class="d" id="wd">Wednesday</div>
     <div class="today" id="today" role="button" tabindex="0" aria-label="Open Calendar"></div>
   </div>
@@ -439,24 +440,15 @@ let notes=load('notes',null)||[
 let pics=load('pics',[]);
 const saveNotes=()=>save('notes',notes),saveSet=()=>save('set',S);
 /* ---------- wallpaper ---------- */
+/* Real space photos (public domain / free to use with credit), stored in wallpapers/ */
 const WALLS=[
- {n:'Dusk hills',sky:['#ffb38a','#ffe3c4','#0b1530','#28305a'],sun:['#fff4dc','#f2f0e6'],h:[['#f08a5d','#3a2f5c'],['#c8553d','#2a2550'],['#7a2e3b','#1b1b3a'],['#2d1e2f','#0e0f22']]},
- {n:'Tide',sky:['#7fd3e3','#e6f7f4','#061a26','#0f3442'],sun:['#ffffff','#dff4ff'],h:[['#3fb6a8','#174a55'],['#1f8a84','#0f3a46'],['#0f5f68','#0a2a36'],['#073c46','#051c26']]},
- {n:'Meadow',sky:['#9fd6ff','#f3fbe8','#0d1d2b','#1c3348'],sun:['#fffbe0','#eef3ff'],h:[['#a6d36b','#24452f'],['#6db456','#1b3a28'],['#3e8a43','#122d20'],['#1f5a32','#0a1c14']]},
- {n:'Desert',sky:['#ffd27a','#fff2d6','#1a1026','#3a2240'],sun:['#ffffff','#ffe9c8'],h:[['#e9a65a','#5a3248'],['#d1803f','#46283e'],['#a9562e','#331d33'],['#6b3324','#1d1222']]}];
-function rnd(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647}
-function wallSVG(w,small){
- const r=rnd(7),ld=(a,b)=>`light-dark(${a},${b})`;
- let g=`<defs><linearGradient id="sk${small?'s':''}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${ld(w.sky[0],w.sky[2])}"/><stop offset="1" style="stop-color:${ld(w.sky[1],w.sky[3])}"/></linearGradient></defs>`;
- g+=`<rect width="1600" height="1000" fill="url(#sk${small?'s':''})"/>`;
- if(!small){let st='';for(let i=0;i<90;i++)st+=`<circle cx="${(r()*1600)|0}" cy="${(r()*520)|0}" r="${(r()*1.6+.4).toFixed(1)}"/>`;g+=`<g style="fill:#fff;opacity:${'var(--stars)'}">${st}</g>`}
- g+=`<circle cx="1120" cy="430" r="110" style="fill:${ld(w.sun[0],w.sun[1])}"/>`;
- w.h.forEach((c,k)=>{const base=520+k*120,amp=90-k*12;let d=`M0 1000 L0 ${base}`;const ph=r()*6,f=.002+k*.0008;
-  for(let x=0;x<=1600;x+=40)d+=` L${x} ${(base-Math.sin(x*f+ph)*amp-Math.sin(x*f*2.3+ph)*amp*.35).toFixed(1)}`;
-  d+=' L1600 1000Z';g+=`<path d="${d}" style="fill:${ld(c[0],c[1])}"/>`;
-  if(k===1&&!small){for(let i=0;i<14;i++){const x=(r()*1600)|0,y=base-Math.sin(x*f+ph)*amp-Math.sin(x*f*2.3+ph)*amp*.35+18,h=26+r()*30;g+=`<path d="M${x} ${y-h}l${h*.28} ${h}h${-h*.56}z" style="fill:${ld(w.h[2][0],w.h[2][1])};opacity:.85"/>`}}});
- return g}
-function paintWall(){$('#wall').innerHTML=wallSVG(WALLS[S.wall%WALLS.length]);}
+ {n:'Cosmic Cliffs',f:'cosmic-cliffs',c:'NASA, ESA, CSA, STScI (James Webb Space Telescope)'},
+ {n:'Saturn',f:'saturn',c:'NASA/JPL-Caltech/Space Science Institute (Cassini)'},
+ {n:'Earthset',f:'earthset',c:'NASA (Artemis II)'},
+ {n:'Aurora',f:'aurora',c:'NASA (International Space Station)'},
+ {n:'Milky Way',f:'milky-way',c:'NASA (International Space Station)'}];
+function paintWall(){const w=WALLS[S.wall%WALLS.length],el=$('#wall'),im=new Image();
+ im.onload=()=>{el.style.backgroundImage=`url("${im.src}")`};im.src=`wallpapers/${w.f}.jpg`}
 /* ---------- theme ---------- */
 function isDark(){if(S.theme!=='auto')return S.theme==='dark';const t=document.documentElement.dataset.theme;if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
 function applyTheme(){os.classList.toggle('l',S.theme==='light');os.classList.toggle('d',S.theme==='dark');os.style.setProperty('--ac',S.accent);os.style.setProperty('--stars',isDark()?'.8':'0');}
@@ -888,7 +880,8 @@ function renderMemory(b,w){const ics=['notes','files','music','cal','clock','pai
 function renderSettings(b,w){const draw=()=>{b.innerHTML=`<div class="set">
  <h3>Appearance</h3><div class="seg" data-k="theme">${['light','dark','auto'].map(t=>`<button class="${S.theme===t?'sel':''}" data-v="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
  <h3>Accent colour</h3><div class="accs">${ACC.map(c=>`<button class="${S.accent===c?'sel':''}" style="background:${c}" data-acc="${c}" aria-label="Accent ${c}"></button>`).join('')}</div>
- <h3>Wallpaper</h3><div class="walls">${WALLS.map((x,i)=>`<button class="${S.wall===i?'sel':''}" data-w="${i}"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">${wallSVG(x,true).replace(/id="sks"/,`id="sk${i}"`).replace(/url\(#sks\)/,`url(#sk${i})`)}</svg><span>${x.n}</span></button>`).join('')}</div>
+ <h3>Wallpaper</h3><div class="walls">${WALLS.map((x,i)=>`<button class="${S.wall===i?'sel':''}" data-w="${i}" title="${x.n}: ${x.c}"><img alt="" src="wallpapers/${x.f}-thumb.jpg"><span>${x.n}</span></button>`).join('')}</div>
+ <p class="wcred">Photos: ${WALLS[S.wall%WALLS.length].c}</p>
  <h3>Desktop</h3>
  <div class="row"><span>Magnify dock icons on hover</span><button class="tg${S.mag?' on':''}" data-t="mag" aria-label="Dock magnification"></button></div>
  <div class="row"><span>Interface sounds</span><button class="tg${S.sounds?' on':''}" data-t="sounds" aria-label="Sounds"></button></div>
