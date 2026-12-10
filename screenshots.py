@@ -59,7 +59,9 @@ def shot(page, name):
 with sync_playwright() as p:
     # a fake microphone, so Recorder can be shown recording
     b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
-    page = b.new_context(viewport={"width": 1440, "height": 900}, permissions=["microphone"]).new_page()
+    ctx = b.new_context(viewport={"width": 1440, "height": 900}, permissions=["microphone"])
+    ctx.add_init_script("try { sessionStorage.setItem('halo.in', '1') } catch (e) {}")  # already signed in as Guest
+    page = ctx.new_page()
 
     fresh(page)
     shot(page, "desktop")

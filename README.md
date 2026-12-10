@@ -33,6 +33,19 @@ Wi-Fi, Bluetooth, focus, dark mode, brightness and volume in one place. On the b
 
 ![Quick settings](docs/screenshots/quick-settings.png)
 
+### Sign-in, accounts and a lock screen
+Halo starts at a sign-in screen. Accounts are real Linux users: each has a password, a home folder, and their own notes, drawings, settings and terminal. Nobody sees anyone else's files.
+
+- **Passwords** are checked against `/etc/shadow` with `crypt(3)`, the same way `login` does. After 5 wrong passwords, sign-in waits 30 seconds, and every wrong try takes a second.
+- **Lock** the screen from the Halo menu or with Ctrl Alt L, or set it to lock by itself after 5, 15 or 30 idle minutes.
+- **Settings › Accounts** lets you change your password. Administrators (members of the `sudo` group, who can also use `sudo` in the terminal) can add and remove accounts and choose who is an administrator.
+- On a live USB, `/etc` resets at every boot, so accounts are also saved on the `HALODATA` drive and come back at the next boot.
+
+The built-in `halo` account starts with no password. Give it one in Settings.
+
+![Sign-in screen](docs/screenshots/sign-in.png)
+![Settings: accounts](docs/screenshots/accounts.png)
+
 ### A real terminal and Task Manager
 On the bootable Halo, Terminal is a real `bash` shell running as the `halo` user in a pseudo-terminal, drawn with [xterm.js](https://xtermjs.org). Colours, `top`, `nano`, Ctrl+C and resizing all work. Ctrl+Shift+C and Ctrl+Shift+V copy and paste.
 
@@ -81,24 +94,24 @@ Notes, Files, Terminal, Task Manager, OS Lab, Calculator, Paint, Calendar, Tasks
 | Layer | Language | What it does |
 |---|---|---|
 | Kernel, display (cage or X11) | C | Debian 12 Linux kernel; a Wayland kiosk on real GPUs, plain X11 on basic graphics |
-| `halod` | Rust | System service on `127.0.0.1:7777`: Wi-Fi, volume, brightness, battery, files, saved data, power, shells in pseudo-terminals, the process list |
+| `halod` | Rust | System service on `127.0.0.1:7777`: sign-in and accounts, Wi-Fi, volume, brightness, battery, files, saved data, power, shells in pseudo-terminals, the process list |
 | Desktop and apps | HTML / JS | [`index.html`](index.html), shown full screen in Chromium |
 | Build and test scripts | Bash, Python | [`build-iso.sh`](build-iso.sh), [`test-vm.sh`](test-vm.sh), [`screenshots.py`](screenshots.py) |
 
-`halod` only answers requests from the desktop itself (local host, same-origin, a custom header on every change), only reads inside `/home/halo` and `/media`, and only writes inside `/home/halo`. Shells it starts drop root and run as `halo`, and it only ends processes that belong to `halo`.
+`halod` only answers requests from the desktop itself (local host, same-origin, a custom header on every change). Until someone signs in, and while the screen is locked, it refuses everything except sign-in, status and power. It only reads inside the signed-in user's home folder and `/media`, and only writes inside their home folder. Shells it starts drop root and run as that user, and it only ends processes that belong to them.
 
 `vendor/xterm` holds xterm.js 5.5.0 and its fit addon (MIT licence, see `vendor/xterm/LICENSE`), so the terminal works offline.
 
 ## Try it
 
-**In a browser:** open [`index.html`](index.html). Everything works except the hardware controls.
+**In a browser:** open [`index.html`](index.html). Everything works except the hardware controls, and there is one Guest account without a password.
 
 **On a PC:**
 1. Build the ISO on Linux or WSL as root: `bash build-iso.sh <output-folder> <Timezone>`, for example `bash build-iso.sh /mnt/d/halo-os Asia/Kolkata`. The first build takes about 40 minutes.
 2. Write `halo-os.iso` to a USB stick with Rufus (DD image mode) or copy it to a Ventoy stick.
 3. Boot from the stick. If the screen stays black, pick **Halo OS (safe graphics)** in the boot menu.
 
-**Keeping your data:** Halo runs from the stick, so changes are lost at shutdown. To keep them, add a partition formatted as ext4 and labelled `HALODATA`. Halo finds it and saves notes, settings and files there.
+**Keeping your data:** Halo runs from the stick, so changes are lost at shutdown. To keep them, add a partition formatted as ext4 and labelled `HALODATA`. Halo finds it and saves accounts, notes and settings there.
 
 ## Wallpaper credits
 

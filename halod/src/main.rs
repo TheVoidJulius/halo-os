@@ -15,16 +15,25 @@
 //!   GET  /api/roots                        [{name, path}]
 //!   GET  /api/files?path=                  {path, parent, entries:[{name, dir, size, mtime}]}
 //!   GET  /api/file?path=                   raw bytes
-//!   PUT  /api/file?path=                   write bytes (inside /home/halo only)
-//!   GET  /api/store, PUT /api/store        Halo's saved state (a JSON object)
+//!   PUT  /api/file?path=                   write bytes (inside the signed-in user's home only)
+//!   GET  /api/store, PUT /api/store        the signed-in user's saved desktop (a JSON object)
 //!   POST /api/power        {action: poweroff|reboot|suspend}
-//!   POST /api/term/open    {cols, rows}    start a shell for the halo user: {id}
+//!   POST /api/term/open    {cols, rows}    start a shell as the signed-in user: {id}
 //!   POST /api/term/read    {id}            wait up to 20 s for output: {data (base64), alive}
 //!   POST /api/term/write   {id, data}      send keystrokes (text)
 //!   POST /api/term/resize  {id, cols, rows}
 //!   POST /api/term/close   {id}
 //!   GET  /api/procs                        {cpu, memTotal, memAvailable, procs:[{pid, ppid, name, cmd, user, state, cpu, mem, threads, kernel, mine}]}
-//!   POST /api/procs/kill   {pid, force?}   end one of the halo user's own processes
+//!   POST /api/procs/kill   {pid, force?}   end one of the signed-in user's own processes
+//!   GET  /api/auth                         {user, locked, users:[{name, full, admin, hasPassword}]}
+//!   POST /api/auth/login   {name,password} sign in (5 wrong passwords: wait 30 s)
+//!   POST /api/auth/logout | /api/auth/lock | /api/auth/unlock {password}
+//!   POST /api/accounts/add {name, full, password, admin}   (administrators only)
+//!   POST /api/accounts/remove {name} | /api/accounts/update {name, full?, admin?}
+//!   POST /api/accounts/password {name, old, new}
+//!
+//! Accounts are real Linux users. Until someone signs in (and while the screen is locked),
+//! everything except sign-in, status and power is refused.
 
 use std::collections::BTreeMap;
 use std::ffi::CString;
@@ -33,6 +42,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::io::FromRawFd;
+use std::os::raw::c_char;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -43,8 +53,6 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 const WEB_ROOT: &str = "/opt/halo"; // HALOD_ROOT overrides it (for testing)
 const DATA_DIR: &str = "/var/lib/halo";
-const HOME: &str = "/home/halo";
-const FILE_ROOTS: &[&str] = &[HOME, "/media"];
 const MAX_BODY: usize = 16 << 20;
 const MAX_FILE: u64 = 64 << 20;
 
@@ -421,6 +429,20 @@ fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// Run a command with `input` on its standard input (so secrets never appear in the process list).
+fn run_in(cmd: &str, args: &[&str], input: &str) -> Result<(), String> {
+    let mut c = Command::new(cmd).args(args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|_| format!("{} is not installed", cmd))?;
+    if let Some(mut i) = c.stdin.take() {
+        let _ = i.write_all(input.as_bytes());
+    }
+    let o = c.wait_with_output().map_err(|e| e.to_string())?;
+    if o.status.success() {
+        return Ok(());
+    }
+    let e = String::from_utf8_lossy(&o.stderr).trim().to_string();
+    Err(if e.is_empty() { format!("{} failed", cmd) } else { e })
+}
+
 fn read(p: &Path) -> Option<String> {
     fs::read_to_string(p).ok().map(|t| t.trim().to_string())
 }
@@ -573,11 +595,21 @@ fn status() -> J {
 /// Canonical path, only if it lies inside one of the allowed roots.
 fn allowed(p: &str) -> Option<PathBuf> {
     let c = fs::canonicalize(p).ok()?;
-    if FILE_ROOTS.iter().any(|r| c.starts_with(r)) { Some(c) } else { None }
+    let h = home()?;
+    if c.starts_with(&h) || c.starts_with("/media") { Some(c) } else { None }
+}
+
+/// The signed-in person's home folder.
+fn home() -> Option<PathBuf> {
+    desktop_user().and_then(|u| fs::canonicalize(&u.home).ok())
 }
 
 fn roots() -> J {
-    let mut v = vec![obj(vec![("name", s("Home")), ("path", s(HOME))])];
+    let h = match home() {
+        Some(h) => h,
+        None => return J::Arr(vec![]),
+    };
+    let mut v = vec![obj(vec![("name", s("Home")), ("path", s(&h.to_string_lossy()))])];
     for base in ["/media", "/media/halo"] {
         if let Ok(dir) = fs::read_dir(base) {
             for e in dir.flatten() {
@@ -592,7 +624,8 @@ fn roots() -> J {
 }
 
 fn list_dir(p: &str) -> Result<J, (u16, &'static str)> {
-    let d = allowed(if p.is_empty() { HOME } else { p }).ok_or((403, "That folder is outside Home and drives"))?;
+    let hs = home().ok_or((401, "Sign in first"))?.to_string_lossy().into_owned();
+    let d = allowed(if p.is_empty() { &hs } else { p }).ok_or((403, "That folder is outside Home and drives"))?;
     let dir = fs::read_dir(&d).map_err(|_| (404, "Cannot open that folder"))?;
     let mut v = Vec::new();
     for e in dir.flatten() {
@@ -623,24 +656,38 @@ fn write_file(p: &str, body: &[u8]) -> Result<(), (u16, &'static str)> {
     let path = Path::new(p);
     let name = path.file_name().ok_or((400, "Bad file name"))?;
     let parent = fs::canonicalize(path.parent().ok_or((400, "Bad path"))?).map_err(|_| (404, "Folder not found"))?;
-    if !parent.starts_with(HOME) {
+    let h = home().ok_or((401, "Sign in first"))?;
+    if !parent.starts_with(&h) {
         return Err((403, "Files can only be saved inside Home"));
     }
     let dest = parent.join(name);
     if let Ok(c) = fs::canonicalize(&dest) {
-        if !c.starts_with(HOME) || c.is_dir() {
+        if !c.starts_with(&h) || c.is_dir() {
             return Err((403, "Cannot write there"));
         }
     }
     fs::write(&dest, body).map_err(|_| (500, "Could not write the file"))?;
-    let _ = Command::new("chown").arg("halo:halo").arg(&dest).status();
+    if let Some(u) = desktop_user() {
+        let _ = Command::new("chown").arg(format!("{}:", u.name)).arg(&dest).status();
+    }
     Ok(())
 }
 
 // ---------------------------------------------------------------- saved state
 
-fn store_file() -> PathBuf {
-    Path::new(DATA_DIR).join("store.json")
+fn user_store(name: &str) -> PathBuf {
+    Path::new(DATA_DIR).join("users").join(format!("{}.json", name))
+}
+
+/// The signed-in person's saved desktop (notes, drawings, settings).
+fn load_store() -> Vec<u8> {
+    let name = match desktop_user() {
+        Some(u) => u.name,
+        None => return b"{}".to_vec(),
+    };
+    fs::read(user_store(&name))
+        .or_else(|e| if name == "halo" { fs::read(Path::new(DATA_DIR).join("store.json")) } else { Err(e) }) // from before accounts
+        .unwrap_or_else(|_| b"{}".to_vec())
 }
 
 fn save_store(body: &[u8]) -> Result<(), (u16, &'static str)> {
@@ -648,9 +695,12 @@ fn save_store(body: &[u8]) -> Result<(), (u16, &'static str)> {
         Some(J::Obj(_)) => {}
         _ => return Err((400, "Store must be a JSON object")),
     }
+    let name = desktop_user().ok_or((401, "Sign in first"))?.name;
     let _g = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let tmp = Path::new(DATA_DIR).join("store.json.tmp");
-    fs::write(&tmp, body).and_then(|_| fs::rename(&tmp, store_file())).map_err(|_| (500, "Could not save"))
+    let dest = user_store(&name);
+    let _ = fs::create_dir_all(dest.parent().unwrap_or_else(|| Path::new(DATA_DIR)));
+    let tmp = dest.with_extension("json.tmp");
+    fs::write(&tmp, body).and_then(|_| fs::rename(&tmp, &dest)).map_err(|_| (500, "Could not save"))
 }
 
 /// A drive or partition labelled HALODATA keeps Halo's data across reboots.
@@ -680,6 +730,7 @@ struct User {
     uid: u32,
     gid: u32,
     name: String,
+    full: String,
     home: String,
     shell: String,
 }
@@ -693,7 +744,14 @@ fn passwd() -> Vec<User> {
             if f.len() < 7 {
                 return None;
             }
-            Some(User { uid: f[2].parse().ok()?, gid: f[3].parse().ok()?, name: f[0].into(), home: f[5].into(), shell: f[6].into() })
+            Some(User {
+                uid: f[2].parse().ok()?,
+                gid: f[3].parse().ok()?,
+                name: f[0].into(),
+                full: f[4].split(',').next().unwrap_or("").into(),
+                home: f[5].into(),
+                shell: f[6].into(),
+            })
         })
         .collect()
 }
@@ -712,16 +770,452 @@ extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
 }
 
-/// The person using Halo: the `halo` account (or HALOD_USER). When halod is not root
-/// (testing), whoever runs it.
+/// The person using Halo: whoever is signed in. When halod is not root (testing), whoever runs it.
 fn desktop_user() -> Option<User> {
     let me = unsafe { getuid() };
     let all = passwd();
     if me != 0 {
         return all.into_iter().find(|u| u.uid == me);
     }
-    let want = std::env::var("HALOD_USER").unwrap_or_else(|_| "halo".into());
+    let want = sess().user.clone()?;
     all.into_iter().find(|u| u.name == want)
+}
+
+// ---------------------------------------------------------------- accounts and signing in
+// Accounts are real Linux users: uid 1000 and up, with a login shell. Passwords are checked
+// against /etc/shadow with crypt(3), the same way `login` does. Administrators are the members
+// of the `sudo` group, so they can also use sudo in the terminal.
+
+#[link(name = "crypt")]
+extern "C" {
+    fn crypt(key: *const c_char, salt: *const c_char) -> *mut c_char;
+}
+
+static CRYPT_LOCK: Mutex<()> = Mutex::new(()); // crypt() returns a shared buffer
+static ACCT_LOCK: Mutex<()> = Mutex::new(());
+const USER_GROUPS: &[&str] = &["video", "render", "input", "audio"];
+const MAX_TRIES: u32 = 5;
+const LOCKOUT: u64 = 30; // seconds
+
+struct Sess {
+    user: Option<String>,
+    locked: bool,
+    fails: u32,
+    last_fail: Option<Instant>,
+}
+
+static SESS: Mutex<Sess> = Mutex::new(Sess { user: None, locked: false, fails: 0, last_fail: None });
+
+fn sess() -> std::sync::MutexGuard<'static, Sess> {
+    SESS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+type Res = Result<(), (u16, String)>;
+
+fn err(code: u16, m: &str) -> Res {
+    Err((code, m.to_string()))
+}
+
+fn is_person(u: &User) -> bool {
+    u.uid >= 1000 && u.uid < 60000 && !u.shell.ends_with("nologin") && !u.shell.ends_with("false")
+}
+
+fn group_line(g: &str) -> Option<String> {
+    fs::read_to_string("/etc/group").ok()?.lines().find(|l| l.split(':').next() == Some(g)).map(String::from)
+}
+
+fn group_members(g: &str) -> Vec<String> {
+    group_line(g)
+        .and_then(|l| l.split(':').nth(3).map(|m| m.split(',').filter(|x| !x.is_empty()).map(String::from).collect()))
+        .unwrap_or_default()
+}
+
+fn shadow_hash(name: &str) -> Option<String> {
+    fs::read_to_string("/etc/shadow").ok()?.lines().find_map(|l| {
+        let mut f = l.split(':');
+        if f.next()? == name {
+            f.next().map(String::from)
+        } else {
+            None
+        }
+    })
+}
+
+/// A hash starting with ! or * means the account is disabled.
+fn disabled(h: &str) -> bool {
+    h.starts_with('!') || h.starts_with('*')
+}
+
+fn has_password(name: &str) -> bool {
+    shadow_hash(name).map(|h| !h.is_empty() && !disabled(&h)).unwrap_or(false)
+}
+
+/// The accounts that may sign in to the desktop.
+fn people() -> Vec<User> {
+    passwd().into_iter().filter(|u| is_person(u) && shadow_hash(&u.name).map(|h| !disabled(&h)).unwrap_or(false)).collect()
+}
+
+fn is_account(name: &str) -> bool {
+    passwd().iter().any(|u| is_person(u) && u.name == name)
+}
+
+fn check_password(name: &str, pw: &str) -> bool {
+    let h = match shadow_hash(name) {
+        Some(h) => h,
+        None => return false,
+    };
+    if h.is_empty() {
+        return pw.is_empty();
+    }
+    if disabled(&h) {
+        return false;
+    }
+    let (key, salt) = match (CString::new(pw), CString::new(h.as_str())) {
+        (Ok(k), Ok(s)) => (k, s),
+        _ => return false,
+    };
+    let out = {
+        let _g = CRYPT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let r = unsafe { crypt(key.as_ptr(), salt.as_ptr()) };
+        if r.is_null() {
+            return false;
+        }
+        unsafe { std::ffi::CStr::from_ptr(r) }.to_bytes().to_vec()
+    };
+    // compare every byte, so the time taken does not show how much of the hash matched
+    out.len() == h.len() && out.iter().zip(h.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0
+}
+
+fn account(u: &User, admins: &[String]) -> J {
+    obj(vec![
+        ("name", s(&u.name)),
+        ("full", s(&u.full)),
+        ("admin", J::Bool(admins.contains(&u.name))),
+        ("hasPassword", J::Bool(has_password(&u.name))),
+    ])
+}
+
+fn auth_state() -> J {
+    let admins = group_members("sudo");
+    let all = people();
+    let (user, locked) = {
+        let g = sess();
+        (g.user.clone(), g.locked)
+    };
+    let me = user.and_then(|nm| all.iter().find(|u| u.name == nm).map(|u| account(u, &admins)));
+    obj(vec![
+        ("user", me.unwrap_or(J::Null)),
+        ("locked", J::Bool(locked)),
+        ("users", J::Arr(all.iter().map(|u| account(u, &admins)).collect())),
+    ])
+}
+
+/// Seconds left before another password may be tried (after too many wrong ones).
+fn wait_left() -> u64 {
+    let g = sess();
+    match g.last_fail {
+        Some(t) if g.fails >= MAX_TRIES && t.elapsed().as_secs() < LOCKOUT => LOCKOUT - t.elapsed().as_secs(),
+        _ => 0,
+    }
+}
+
+fn wrong_password(msg: &str) -> Res {
+    thread::sleep(Duration::from_secs(1)); // makes guessing slow
+    let mut g = sess();
+    if g.fails >= MAX_TRIES {
+        g.fails = 0; // the wait is over: a fresh set of tries
+    }
+    g.fails += 1;
+    g.last_fail = Some(Instant::now());
+    let left = MAX_TRIES - g.fails;
+    if left == 0 {
+        return err(401, &format!("{}. Too many tries: wait {} seconds", msg, LOCKOUT));
+    }
+    err(401, msg)
+}
+
+fn throttled() -> Res {
+    let left = wait_left();
+    if left > 0 {
+        return err(429, &format!("Too many wrong passwords. Try again in {} second{}", left, if left == 1 { "" } else { "s" }));
+    }
+    Ok(())
+}
+
+fn end_terms() {
+    let mut ts = TERMS.lock().unwrap_or_else(|e| e.into_inner());
+    for t in ts.iter() {
+        unsafe { kill(t.pid, 1) };
+    }
+    ts.clear();
+}
+
+fn login(name: &str, pw: &str) -> Res {
+    throttled()?;
+    if !people().iter().any(|u| u.name == name) || !check_password(name, pw) {
+        return wrong_password("Wrong password");
+    }
+    let other = {
+        let mut g = sess();
+        let other = g.user.as_deref().map(|u| u != name).unwrap_or(false);
+        g.user = Some(name.into());
+        g.locked = false;
+        g.fails = 0;
+        other
+    };
+    if other {
+        end_terms();
+    }
+    eprintln!("halod: {} signed in", name);
+    Ok(())
+}
+
+fn logout() {
+    end_terms();
+    let mut g = sess();
+    if let Some(u) = g.user.take() {
+        eprintln!("halod: {} signed out", u);
+    }
+    g.locked = false;
+}
+
+fn lock() -> Res {
+    let mut g = sess();
+    if g.user.is_none() {
+        return err(401, "Nobody is signed in");
+    }
+    g.locked = true;
+    Ok(())
+}
+
+fn unlock(pw: &str) -> Res {
+    throttled()?;
+    let name = match sess().user.clone() {
+        Some(n) => n,
+        None => return err(401, "Nobody is signed in"),
+    };
+    if !check_password(&name, pw) {
+        return wrong_password("Wrong password");
+    }
+    let mut g = sess();
+    g.locked = false;
+    g.fails = 0;
+    Ok(())
+}
+
+fn valid_name(nm: &str) -> bool {
+    let b = nm.as_bytes();
+    !b.is_empty() && b.len() <= 31 && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-' || *c == b'_')
+}
+
+fn clean_full(f: &str) -> String {
+    f.chars().filter(|c| !c.is_control() && !":,=\\".contains(*c)).take(60).collect::<String>().trim().to_string()
+}
+
+fn me() -> Result<String, (u16, String)> {
+    sess().user.clone().ok_or((401, "Sign in first".to_string()))
+}
+
+fn me_admin() -> Result<String, (u16, String)> {
+    let m = me()?;
+    if group_members("sudo").contains(&m) {
+        Ok(m)
+    } else {
+        Err((403, "Only an administrator can do that".to_string()))
+    }
+}
+
+fn check_new_password(pw: &str) -> Res {
+    if !pw.is_empty() && pw.chars().count() < 4 {
+        return err(400, "Use at least 4 characters, or leave it blank for no password");
+    }
+    if pw.contains('\n') || pw.contains('\r') {
+        return err(400, "A password cannot contain line breaks");
+    }
+    Ok(())
+}
+
+fn set_password(name: &str, pw: &str) -> Res {
+    check_new_password(pw)?;
+    let r = if pw.is_empty() { run("passwd", &["-d", name]).map(|_| ()) } else { run_in("chpasswd", &[], &format!("{}:{}\n", name, pw)) };
+    r.map_err(|e| (500, e))
+}
+
+fn existing_groups(want: &[&str]) -> String {
+    want.iter().filter(|g| group_line(g).is_some()).cloned().collect::<Vec<_>>().join(",")
+}
+
+fn add_account(name: &str, full: &str, pw: &str, admin: bool) -> Res {
+    me_admin()?;
+    if !valid_name(name) {
+        return err(400, "A username uses lowercase letters, digits, - and _, and starts with a letter");
+    }
+    if passwd().iter().any(|u| u.name == name) || group_line(name).is_some() {
+        return err(409, "That username is already taken");
+    }
+    check_new_password(pw)?;
+    let _g = ACCT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let full = clean_full(full);
+    let mut groups = existing_groups(USER_GROUPS);
+    if admin {
+        groups = if groups.is_empty() { "sudo".into() } else { groups + ",sudo" };
+    }
+    let mut args = vec!["-m", "-s", "/bin/bash", "-c", full.as_str()];
+    if !groups.is_empty() {
+        args.push("-G");
+        args.push(groups.as_str());
+    }
+    args.push(name);
+    run("useradd", &args).map_err(|e| (500, e))?;
+    if let Err(e) = set_password(name, pw) {
+        let _ = run("userdel", &["-r", name]);
+        return Err(e);
+    }
+    save_accounts();
+    eprintln!("halod: added account {}", name);
+    Ok(())
+}
+
+fn remove_account(name: &str) -> Res {
+    let m = me_admin()?;
+    if name == m {
+        return err(400, "You cannot remove the account you are signed in to");
+    }
+    if name == "halo" {
+        return err(400, "The Halo account runs the desktop itself, so it cannot be removed");
+    }
+    if !is_account(name) {
+        return err(404, "No such account");
+    }
+    let _g = ACCT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = run("pkill", &["-KILL", "-u", name]); // anything they left running
+    thread::sleep(Duration::from_millis(300));
+    let r = run("userdel", &["-r", name]);
+    if passwd().iter().any(|u| u.name == name) {
+        return Err((500, r.err().unwrap_or_else(|| "Could not remove the account".into())));
+    }
+    let _ = fs::remove_file(user_store(name));
+    save_accounts();
+    eprintln!("halod: removed account {}", name);
+    Ok(())
+}
+
+fn update_account(name: &str, full: Option<&str>, admin: Option<bool>) -> Res {
+    let m = me()?;
+    if !is_account(name) {
+        return err(404, "No such account");
+    }
+    let admins = group_members("sudo");
+    let i_admin = admins.contains(&m);
+    if name != m && !i_admin {
+        return err(403, "Only an administrator can do that");
+    }
+    let _g = ACCT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(f) = full {
+        run("usermod", &["-c", &clean_full(f), name]).map_err(|e| (500, e))?;
+    }
+    if let Some(a) = admin {
+        if !i_admin {
+            return err(403, "Only an administrator can do that");
+        }
+        let now = admins.iter().any(|x| x == name);
+        if now && !a && admins.iter().filter(|x| is_account(x)).count() <= 1 {
+            return err(400, "Halo needs at least one administrator");
+        }
+        if now != a {
+            run("gpasswd", &[if a { "-a" } else { "-d" }, name, "sudo"]).map_err(|e| (500, e))?;
+        }
+    }
+    save_accounts();
+    Ok(())
+}
+
+fn change_password(name: &str, old: &str, new: &str) -> Res {
+    let m = me()?;
+    if !is_account(name) {
+        return err(404, "No such account");
+    }
+    if name == m {
+        throttled()?;
+        if has_password(name) && !check_password(name, old) {
+            return wrong_password("Your current password is wrong");
+        }
+    } else {
+        me_admin()?;
+    }
+    let _g = ACCT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    set_password(name, new)?;
+    save_accounts();
+    Ok(())
+}
+
+fn accounts_file() -> PathBuf {
+    Path::new(DATA_DIR).join("accounts.json")
+}
+
+/// Keep a copy of the accounts on the data drive: a live system forgets /etc at every boot.
+fn save_accounts() {
+    let admins = group_members("sudo");
+    let v: Vec<J> = passwd()
+        .into_iter()
+        .filter(|u| is_person(u))
+        .map(|u| {
+            obj(vec![
+                ("name", s(&u.name)),
+                ("uid", n(u.uid as f64)),
+                ("full", s(&u.full)),
+                ("admin", J::Bool(admins.contains(&u.name))),
+                ("hash", s(&shadow_hash(&u.name).unwrap_or_default())),
+            ])
+        })
+        .collect();
+    let tmp = Path::new(DATA_DIR).join("accounts.json.tmp");
+    let _ = fs::remove_file(&tmp);
+    let ok = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(dump(&J::Arr(v)).as_bytes()));
+    if ok.is_ok() {
+        let _ = fs::rename(&tmp, accounts_file());
+    }
+}
+
+/// At boot, bring back accounts saved on the data drive.
+fn restore_accounts() {
+    let saved = match fs::read(accounts_file()).ok().and_then(|b| parse(&b)) {
+        Some(J::Arr(v)) => v,
+        _ => return,
+    };
+    let _g = ACCT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    for a in saved {
+        let name = a.get("name").and_then(J::as_str).unwrap_or("").to_string();
+        let hash = a.get("hash").and_then(J::as_str).unwrap_or("").to_string();
+        if !valid_name(&name) || hash.contains(':') || hash.contains('\n') {
+            continue;
+        }
+        if !passwd().iter().any(|u| u.name == name) {
+            let full = clean_full(a.get("full").and_then(J::as_str).unwrap_or(""));
+            let uid = a.get("uid").and_then(J::as_num).unwrap_or(0.0) as u32;
+            let uid_s = uid.to_string();
+            let groups = existing_groups(USER_GROUPS);
+            let mut args = vec!["-m", "-s", "/bin/bash", "-c", full.as_str()];
+            if !groups.is_empty() {
+                args.push("-G");
+                args.push(groups.as_str());
+            }
+            if uid >= 1000 && !passwd().iter().any(|u| u.uid == uid) {
+                args.push("-u");
+                args.push(uid_s.as_str());
+            }
+            args.push(name.as_str());
+            if run("useradd", &args).is_err() {
+                continue;
+            }
+        }
+        let _ = if hash.is_empty() { run("passwd", &["-d", &name]).map(|_| ()) } else { run_in("chpasswd", &["-e"], &format!("{}:{}\n", name, hash)) };
+        let admin = a.get("admin").and_then(J::as_bool).unwrap_or(false);
+        if admin != group_members("sudo").contains(&name) {
+            let _ = run("gpasswd", &[if admin { "-a" } else { "-d" }, &name, "sudo"]);
+        }
+    }
+    eprintln!("halod: restored saved accounts");
 }
 
 // ---------------------------------------------------------------- terminal
@@ -1007,9 +1501,44 @@ fn end_process(pid: i32, force: bool) -> Result<(), (u16, &'static str)> {
 
 // ---------------------------------------------------------------- routes
 
+fn reply(st: &mut TcpStream, r: Result<(), (u16, String)>) {
+    match r {
+        Ok(_) => send_json(st, 200, &auth_state()),
+        Err((c, m)) => fail(st, c, &m),
+    }
+}
+
 fn api(st: &mut TcpStream, req: &Req) {
     let b = req.json();
+    let p = req.path.as_str();
+    let public = p == "/api/auth" || p.starts_with("/api/auth/") || ["/api/status", "/api/power", "/api/poweroff", "/api/reboot"].contains(&p);
+    if !public && unsafe { getuid() } == 0 {
+        let (signed_in, locked) = {
+            let g = sess();
+            (g.user.is_some(), g.locked)
+        };
+        if !signed_in {
+            return fail(st, 401, "Sign in first");
+        }
+        // the terminal keeps polling behind the lock screen, so its shells stay alive
+        if locked && p != "/api/term/read" {
+            return fail(st, 423, "The screen is locked");
+        }
+    }
+    let arg = |k: &str| b.get(k).and_then(J::as_str).unwrap_or("").to_string();
     match (req.method.as_str(), req.path.as_str()) {
+        ("GET", "/api/auth") => send_json(st, 200, &auth_state()),
+        ("POST", "/api/auth/login") => reply(st, login(&arg("name"), &arg("password"))),
+        ("POST", "/api/auth/unlock") => reply(st, unlock(&arg("password"))),
+        ("POST", "/api/auth/lock") => reply(st, lock()),
+        ("POST", "/api/auth/logout") => {
+            logout();
+            reply(st, Ok(()))
+        }
+        ("POST", "/api/accounts/add") => reply(st, add_account(&arg("name"), &arg("full"), &arg("password"), b.get("admin").and_then(J::as_bool).unwrap_or(false))),
+        ("POST", "/api/accounts/remove") => reply(st, remove_account(&arg("name"))),
+        ("POST", "/api/accounts/update") => reply(st, update_account(&arg("name"), b.get("full").and_then(J::as_str), b.get("admin").and_then(J::as_bool))),
+        ("POST", "/api/accounts/password") => reply(st, change_password(&arg("name"), &arg("old"), &arg("new"))),
         ("GET", "/api/status") => send_json(st, 200, &status()),
         ("GET", "/api/wifi") => match wifi_scan() {
             Ok(j) => send_json(st, 200, &j),
@@ -1124,10 +1653,7 @@ fn api(st: &mut TcpStream, req: &Req) {
             Ok(_) => ok(st),
             Err((c, m)) => fail(st, c, m),
         },
-        ("GET", "/api/store") => {
-            let body = fs::read(store_file()).unwrap_or_else(|_| b"{}".to_vec());
-            send(st, 200, "application/json", &body)
-        }
+        ("GET", "/api/store") => send(st, 200, "application/json", &load_store()),
         ("PUT", "/api/store") => match save_store(&req.body) {
             Ok(_) => ok(st),
             Err((c, m)) => fail(st, c, m),
@@ -1191,7 +1717,10 @@ fn handle(mut st: TcpStream) {
 
 fn main() {
     let addr = std::env::var("HALOD_ADDR").unwrap_or_else(|_| "127.0.0.1:7777".into());
-    thread::spawn(mount_data);
+    thread::spawn(|| {
+        mount_data();
+        restore_accounts();
+    });
     let listener = TcpListener::bind(&addr).unwrap_or_else(|e| {
         eprintln!("halod: cannot listen on {}: {}", addr, e);
         std::process::exit(1)

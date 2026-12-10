@@ -46,13 +46,14 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   linux-image-amd64 live-boot systemd-sysv udev dbus libpam-systemd kbd \
   cage chromium python3 fonts-inter fonts-noto-core mesa-utils libgl1-mesa-dri libegl1 \
-  network-manager wpasupplicant wireless-regdb alsa-utils \
+  sudo network-manager wpasupplicant wireless-regdb alsa-utils \
   xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xinit x11-xserver-utils \
   firmware-linux-free firmware-iwlwifi firmware-realtek firmware-atheros >/dev/null
 systemctl enable NetworkManager >/dev/null 2>&1 || true
 ln -sf /usr/share/zoneinfo/$TZONE /etc/localtime; echo $TZONE > /etc/timezone
 id halo >/dev/null 2>&1 || useradd -m -s /bin/bash -G video,render,input,audio halo
 passwd -d halo >/dev/null
+usermod -aG sudo halo   # the first account is an administrator
 apt-get clean
 "
 
@@ -71,10 +72,10 @@ rm -f "$R/opt/halo/halod.py"
 rm -rf "$R/tmp/halod" && cp -r "$KIT/halod" "$R/tmp/halod" && rm -rf "$R/tmp/halod/target"
 TMPDIR=/tmp chroot "$R" bash -ec "
 export DEBIAN_FRONTEND=noninteractive
-apt-get install -y -qq --no-install-recommends rustc cargo >/dev/null
+apt-get install -y -qq --no-install-recommends rustc cargo libcrypt-dev >/dev/null
 cd /tmp/halod && CARGO_HOME=/tmp/cargo cargo build --release --offline
 install -m 755 target/release/halod /usr/local/bin/halod
-apt-get purge -y -qq rustc cargo >/dev/null && apt-get autoremove -y -qq --purge >/dev/null && apt-get clean
+apt-get purge -y -qq rustc cargo libcrypt-dev >/dev/null && apt-get autoremove -y -qq --purge >/dev/null && apt-get clean
 rm -rf /tmp/halod /tmp/cargo
 "
 ls -lh "$R/usr/local/bin/halod"
@@ -149,6 +150,11 @@ log "Fresh user state"
 # caches left by earlier runs or by testing halod inside this folder.
 rm -rf "$R/var/lib/halo/"* "$R/home/halo/.bash_history" "$R/home/halo/.config" "$R/home/halo/.cache" \
   "$R/home/halo/.halo" "$R/home/halo/.halo-session.log" "$R/home/halo/nohup.out" "$R/root/.bash_history"
+# Accounts made while testing go too: the image ships with just "halo", an administrator with no password.
+for u in $(awk -F: '$3>=1000 && $3<60000 && $1!="halo" {print $1}' "$R/etc/passwd"); do
+  chroot "$R" userdel -r "$u" 2>/dev/null || chroot "$R" userdel "$u"
+done
+chroot "$R" passwd -d halo >/dev/null; chroot "$R" usermod -c "" halo; chroot "$R" usermod -aG sudo halo
 
 log "Initramfs"
 TMPDIR=/tmp chroot "$R" update-initramfs -u >/dev/null

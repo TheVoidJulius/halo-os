@@ -144,6 +144,31 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .tmt td:first-child{max-width:330px;overflow:hidden;text-overflow:ellipsis}.tmt td small{display:block;color:var(--sub);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .tmt th:nth-child(n+2),.tmt td:nth-child(n+2){text-align:right}
 .tmt tr[data-p]{cursor:default}.tmt tr[data-p]:hover{background:var(--hov)}.tmt tr.sel{background:color-mix(in srgb,var(--ac) 18%,transparent)!important}.tmt tr.k{opacity:.6}
+.auth{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;align-items:center;color:#fff;opacity:0;transition:opacity .35s;overflow:hidden}
+.auth.show{opacity:1}.auth.out{opacity:0;transition:opacity .25s}.auth>*:not(.abg){position:relative}
+.abg{position:absolute;inset:-60px;background:#0b1214 center/cover;filter:blur(26px) brightness(.6) saturate(1.15)}
+.atime{margin-top:11vh;font-size:clamp(64px,9vw,112px);font-weight:700;letter-spacing:-.03em;line-height:1;text-shadow:0 2px 24px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
+.adate{margin-top:10px;font-size:20px;font-weight:500;opacity:.92}
+.acard{margin:auto 0 17vh;display:flex;flex-direction:column;align-items:center;gap:10px}
+.aav{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;flex:none;letter-spacing:.02em}
+.aav.big{width:104px;height:104px;font-size:40px;box-shadow:0 8px 30px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.18);margin-bottom:6px}
+.aav.sm{width:30px;height:30px;font-size:12px}
+.aname{font-size:24px;font-weight:650;text-shadow:0 1px 12px rgba(0,0,0,.3)}.asub{font-size:13px;opacity:.8;margin-top:-4px}
+.apw{display:flex;align-items:center;gap:6px;width:270px;padding:4px 4px 4px 16px;border-radius:24px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);margin-top:8px}
+.apw:focus-within{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.6)}
+.apw input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:15px;height:36px}.apw input::placeholder{color:rgba(255,255,255,.72)}
+.apw button,.abtn{display:grid;place-items:center;background:rgba(255,255,255,.26);color:#fff}.apw button{width:36px;height:36px;border-radius:50%}.apw svg{width:18px;height:18px}
+.apw button:hover,.abtn:hover{background:rgba(255,255,255,.4)}.abtn{padding:10px 30px;border-radius:22px;font-size:15px;font-weight:600;margin-top:8px}
+.acard.busy{opacity:.7;pointer-events:none}
+.aerr{min-height:20px;font-size:13px;color:#ffe3e3;text-shadow:0 1px 8px rgba(0,0,0,.5);text-align:center;max-width:340px}
+.acard.shake .apw,.acard.shake .abtn{animation:ashk .42s}@keyframes ashk{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.ausers{position:absolute!important;left:24px;bottom:24px;display:flex;gap:8px;flex-wrap:wrap;max-width:60vw}.apwr{position:absolute!important;right:24px;bottom:24px;display:flex;gap:8px}
+.ausers button,.apwr button{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:22px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;min-height:40px}
+.ausers button:has(.aav){padding-left:6px}.ausers button:hover,.apwr button:hover{background:rgba(255,255,255,.26)}.ausers button.sel{background:rgba(255,255,255,.32)}
+#lmu{display:flex;align-items:center;gap:10px;padding:6px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}#lmu b{display:block;font-size:14px}#lmu small{color:var(--sub);font-size:12px}
+.acr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.acn{flex:1;min-width:140px}.acn b{display:block;font-size:14px}.acn small{color:var(--sub);font-size:12px}
+.acf{display:grid;gap:8px;padding:10px 0 12px;max-width:380px}.acf .wcred{margin:0}.acfb{display:flex;gap:8px}.acck{display:flex;gap:8px;align-items:center;font-size:13px}
+.aerr2{color:#e5484d;font-size:13px}.acadd{margin-top:10px}.btn.danger{background:#e5484d;color:#fff}
 .lab{display:flex;flex-direction:column;height:100%;min-height:0}
 .lbt{padding:12px 14px 8px;border-bottom:1px solid var(--line)}.lbt .seg button,.lbseg button{padding:6px 11px;font-size:13px;min-height:32px}
 .lbb{flex:1;overflow:auto;padding:12px 16px 18px}
@@ -429,8 +454,10 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
   <div id="wins"></div>
   <div class="dock" id="dock"></div>
   <div class="pop menu" id="lm" style="left:8px;top:42px">
+    <div id="lmu"></div>
     <button data-a="about">About Halo</button><button data-a="settings">Settings…</button><hr>
     <button data-a="launcher">Search <kbd>Ctrl K</kbd></button><button data-a="closeall">Close all windows</button><hr>
+    <button data-a="lock">Lock screen <kbd>Ctrl Alt L</kbd></button><button data-a="signout">Sign out</button><hr>
     <button data-a="restart">Restart</button><button data-a="shutdown" id="sd">Shut down</button>
   </div>
   <div class="pop menu" id="cm">
@@ -459,8 +486,18 @@ const NATIVE=location.hostname==='127.0.0.1'&&location.port==='7777';
 const H=(p,o={})=>fetch(p,Object.assign({},o,{headers:Object.assign({'X-Halo':'1'},typeof o.body==='string'?{'Content-Type':'application/json'}:{})})).then(async r=>{const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error(j&&j.error||r.statusText);return j});
 const post=(p,o)=>H(p,{method:'POST',body:JSON.stringify(o)});
 /* halod keeps Halo's data on disk; copy it into localStorage before anything reads it */
-if(NATIVE){try{const x=new XMLHttpRequest();x.open('GET','/api/store',false);x.send();const st=JSON.parse(x.responseText||'{}');Object.keys(st).forEach(k=>{try{localStorage.setItem(k,st[k])}catch(e){}})}catch(e){}}
+/* Who is signed in. On the real OS halod knows (accounts are Linux users); in a browser there is one Guest. */
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const GUEST={name:'guest',full:'Guest',admin:true,hasPassword:false};
+let AUTH=NATIVE?null:{user:ss.get('halo.in')?GUEST:null,locked:false,users:[GUEST]};
+const wipeLocal=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('halo.')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const getSync=p=>{const x=new XMLHttpRequest();x.open('GET',p,false);x.send();if(x.status!==200)throw new Error(x.status);return JSON.parse(x.responseText||'{}')};
+const loadStore=()=>{try{const st=getSync('/api/store');Object.keys(st).forEach(k=>{try{localStorage.setItem(k,st[k])}catch(e){}})}catch(e){}};
+if(NATIVE){try{AUTH=getSync('/api/auth')}catch(e){}
+ if(!AUTH)loadStore(); /* an older halod, without accounts */
+ else{wipeLocal();if(AUTH.user)loadStore()}} /* each person sees only their own notes, drawings and settings */
 let pushT;
+const flushStore=()=>{if(!NATIVE)return Promise.resolve();clearTimeout(pushT);const o={};try{for(const k of Object.keys(localStorage))if(k.startsWith('halo.'))o[k]=localStorage.getItem(k)}catch(e){}return H('/api/store',{method:'PUT',body:JSON.stringify(o)}).catch(()=>{})};
 const pushStore=()=>{if(!NATIVE)return;clearTimeout(pushT);pushT=setTimeout(()=>{const o={};try{for(const k of Object.keys(localStorage))if(k.startsWith('halo.'))o[k]=localStorage.getItem(k)}catch(e){}H('/api/store',{method:'PUT',body:JSON.stringify(o)}).catch(()=>{})},400)};
 const load=(k,d)=>{try{const v=localStorage.getItem('halo.'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem('halo.'+k,JSON.stringify(v))}catch(e){}pushStore()};
@@ -494,7 +531,7 @@ const I={
 };
 const tile=(c,ic)=>`<div class="tile" style="--c:${c}"><svg viewBox="0 0 24 24">${I[ic]}</svg></div>`;
 /* ---------- settings & data ---------- */
-const S=Object.assign({theme:'auto',accent:'#ff5a36',wall:0,mag:true,sounds:true,autoWall:true,wallMins:5},load('set',{}));
+const S=Object.assign({theme:'auto',accent:'#ff5a36',wall:0,mag:true,sounds:true,autoWall:true,wallMins:5,lockMins:0},load('set',{}));
 let notes=load('notes',null)||[
  {id:1,title:'Welcome to Halo',body:'Everything here works.\n\n• Drag a window by its title bar; push it to the left or right edge to snap it to half the screen, or to the top to fill it.\n• Ctrl K opens search: find apps and notes, or type a sum like 240*1.18.\n• Right-click the desktop for shortcuts.\n• Settings changes the accent colour, wallpaper and light or dark mode.\n\nYour notes and drawings stay in this browser.',t:Date.now()},
  {id:2,title:'Groceries',body:'Oat milk\nLemons\nSourdough\nCoffee beans',t:Date.now()-36e5*5},
@@ -682,7 +719,7 @@ function renderRealTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div clas
    theme:{background:'#0f1412',foreground:'#d6f5e3',cursor:'#7ee2a8',cursorAccent:'#0f1412',selectionBackground:'#2f5a46',green:'#7ee2a8',brightGreen:'#a6f0c4',blue:'#6cb6ff',brightBlue:'#9fcfff',red:'#ff8a7a'}});
   fit=new FitAddon.FitAddon();t.loadAddon(fit);t.open(box);fit.fit();t.focus();w.term=t;
   /* Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in most Linux terminals */
-  t.attachCustomKeyEventHandler(e=>{if(e.altKey&&e.key.toLowerCase()==='w')return false;/* let Halo close the window */
+  t.attachCustomKeyEventHandler(e=>{if(e.altKey&&e.key.toLowerCase()==='w'||e.key.toLowerCase()==='l'&&(e.ctrlKey&&e.altKey||e.metaKey))return false;/* let Halo close the window */
    if(e.type!=='keydown'||!e.ctrlKey||!e.shiftKey)return true;const k=e.key.toLowerCase();
    if(k==='c'){const s=t.getSelection();if(s)navigator.clipboard?.writeText(s).catch(()=>{});return false}
    if(k==='v'){navigator.clipboard?.readText().then(x=>{if(x){q+=x;flush()}}).catch(()=>toast('Paste blocked','Right-click is not available, so type it for now'));return false}return true});
@@ -1203,11 +1240,14 @@ function renderSettings(b,w){const draw=()=>{b.innerHTML=`<div class="set">
  <div class="row"><span>Magnify dock icons on hover</span><button class="tg${S.mag?' on':''}" data-t="mag" aria-label="Dock magnification"></button></div>
  <div class="row"><span>Interface sounds</span><button class="tg${S.sounds?' on':''}" data-t="sounds" aria-label="Sounds"></button></div>
  ${NATIVE?`<div class="row"><span>Storage<small style="display:block;color:var(--sub);font-size:13px">${SYS&&SYS.persistent?'Saving to your HALODATA drive.':'Not kept after shutdown. Plug in a USB drive named HALODATA and restart to keep notes and settings.'}</small></span></div>`:''}
- <div class="row" style="border:0"><span>Erase notes, drawings and settings</span><button class="btn g" data-reset>Reset</button></div></div>`};
+ <div class="row" style="border:0"><span>Erase notes, drawings and settings</span><button class="btn g" data-reset>Reset</button></div>
+ <h3>Accounts</h3><div class="accts"></div>
+ ${NATIVE?`<div class="row" style="border:0"><span>Lock the screen when idle</span><div class="seg">${[[0,'Never'],[5,'5 min'],[15,'15 min'],[30,'30 min']].map(([m,l])=>`<button class="${(S.lockMins||0)===m?'sel':''}" data-lk="${m}">${l}</button>`).join('')}</div></div>`:''}</div>`;fillAccts($('.accts',b))};
  b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.v){S.theme=t.dataset.v}else if(t.dataset.acc){S.accent=t.dataset.acc}else if(t.dataset.w){S.wall=+t.dataset.w;paintWall()}else if(t.dataset.m){S.wallMins=+t.dataset.m;wallAt=Date.now()}else if(t.dataset.t){S[t.dataset.t]=!S[t.dataset.t];wallAt=Date.now()}
+  else if(t.dataset.lk!=null){S.lockMins=+t.dataset.lk;lastAct=Date.now()}
   else if('reset' in t.dataset){try{Object.keys(localStorage).filter(k=>k.startsWith('halo.')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}else return;
-  saveSet();applyTheme();quick();draw()};draw()}
+  saveSet();applyTheme();quick();draw()};draw();if(NATIVE)H('/api/auth').then(a=>{AUTH=a;fillAccts($('.accts',b))}).catch(()=>{})}
 /* ---------- quick settings ---------- */
 const Q={wifi:true,bt:true,focus:false,night:false};
 let SYS=null; /* last /api/status from halod */
@@ -1266,23 +1306,96 @@ if(!NATIVE)$('#sd').remove();
 function power(a){if(!NATIVE)return location.reload();const bt=document.createElement('div');bt.id='boot';bt.innerHTML='<div><div class="lg"></div></div>';document.body.appendChild(bt);post('/api/power',{action:a}).catch(()=>{})}
 function hidePops(){$$('.pop').forEach(p=>p.classList.remove('show'))}
 function nextWall(){S.wall=(S.wall+1)%WALLS.length;saveSet();paintWall();W.filter(w=>w.app==='settings').forEach(w=>renderSettings($('.wb',w.el),w))}
-const ACT={about:()=>openApp('about'),settings:()=>openApp('settings'),launcher:openLauncher,closeall:()=>[...W].forEach(close),restart:()=>power('reboot'),shutdown:()=>power('poweroff'),newnote:()=>openApp('notes','new'),paint:()=>openApp('paint'),nextwall:nextWall};
+const ACT={about:()=>openApp('about'),settings:()=>openApp('settings'),launcher:openLauncher,closeall:()=>[...W].forEach(close),restart:()=>power('reboot'),shutdown:()=>power('poweroff'),lock:lockScreen,signout:signOut,newnote:()=>openApp('notes','new'),paint:()=>openApp('paint'),nextwall:nextWall};
 $$('.menu').forEach(m=>m.onclick=e=>{const b=e.target.closest('button');if(b){hidePops();ACT[b.dataset.a]()}});
 const tog=(id,e)=>{e.stopPropagation();const p=$(id),was=p.classList.contains('show');hidePops();if(!was)p.classList.add('show')};
 $('#lb').onclick=e=>tog('#lm',e);$('#qb').onclick=e=>{$('#wf').style.display='none';$('#qmain').style.display='';quick();tog('#qs',e);sysRefresh()};$('#sb').onclick=e=>{e.stopPropagation();openLauncher()};
 os.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')&&!e.target.closest('.bar button'))hidePops()});
 os.addEventListener('contextmenu',e=>{if(e.target.closest('.win,.dock,.bar,.pop'))return;e.preventDefault();hidePops();const m=$('#cm');m.classList.add('show');m.style.left=Math.min(e.clientX,innerWidth-220)+'px';m.style.top=Math.min(e.clientY,innerHeight-200)+'px'});
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.xterm')&&!e.altKey)return;/* keys belong to the shell */if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#ln').classList.contains('show')?hidePops():openLauncher()}else if(e.key==='Escape')hidePops();else if(e.altKey&&e.key.toLowerCase()==='w'){const t=top();if(t){e.preventDefault();close(t)}}});
+addEventListener('keydown',e=>{if($('.auth'))return;const lk=e.key.toLowerCase()==='l'&&(e.ctrlKey&&e.altKey||e.metaKey);if(lk){e.preventDefault();lockScreen();return}if(e.target.closest&&e.target.closest('.xterm')&&!e.altKey)return;/* keys belong to the shell */if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#ln').classList.contains('show')?hidePops():openLauncher()}else if(e.key==='Escape')hidePops();else if(e.altKey&&e.key.toLowerCase()==='w'){const t=top();if(t){e.preventDefault();close(t)}}});
 addEventListener('resize',()=>{const a=area();W.forEach(w=>{if(w.max)Object.assign(w,{x:0,y:a.y,w:a.w,h:a.h});w.x=Math.min(w.x,Math.max(0,a.w-120));w.y=Math.min(w.y,a.y+a.h-60);place(w)})});
+/* ---------- signing in, the lock screen and accounts ---------- */
+const uname=u=>u.full||u.name[0].toUpperCase()+u.name.slice(1);
+const ini=u=>uname(u).split(/\s+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const avc=nm=>ACC[[...String(nm)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%(ACC.length-1)];
+const avatar=(u,cls='')=>`<span class="aav ${cls}" style="background:${avc(u.name)}" aria-hidden="true">${esc(ini(u))}</span>`;
+const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function authScreen(mode){$('.auth')?.remove();hidePops();
+ const el=document.createElement('div');el.className='auth';el.setAttribute('role','dialog');el.setAttribute('aria-label',mode==='lock'?'Screen locked':'Sign in');
+ let users=mode==='lock'?[AUTH.user]:AUTH.users||[];
+ let cur=users.find(u=>u.name===(mode==='lock'?AUTH.user.name:lsGet('halo-last')))||users[0];
+ const go=mode==='lock'?'Unlock':'Sign in';
+ const draw=()=>{el.innerHTML=`<div class="abg" style="background-image:url(wallpapers/${WALLS[S.wall%WALLS.length].f}.jpg)"></div>
+  <div class="atime"></div><div class="adate"></div>
+  <form class="acard" autocomplete="off">${cur?`${avatar(cur,'big')}<div class="aname">${esc(uname(cur))}</div>${mode==='lock'?'<div class="asub">Locked</div>':''}
+   ${cur.hasPassword?`<div class="apw"><input type="password" placeholder="Password" aria-label="Password for ${esc(uname(cur))}" autocomplete="current-password"><button aria-label="${go}">${ARROW}</button></div>`:`<button class="abtn">${go}</button>`}
+   <div class="aerr" role="alert">${!NATIVE&&mode==='login'?'A demo account. On the installed Halo, accounts are real users with passwords.':''}</div>`:'<div class="aname">No account can sign in</div>'}</form>
+  <div class="ausers">${mode==='login'&&users.length>1?users.map(u=>`<button type="button" data-u="${esc(u.name)}" class="${u===cur?'sel':''}">${avatar(u,'sm')}<span>${esc(uname(u))}</span></button>`).join(''):''}${mode==='lock'?'<button type="button" data-out>Sign out</button>':''}</div>
+  ${mode==='login'&&NATIVE?'<div class="apwr"><button type="button" data-p="reboot">Restart</button><button type="button" data-p="poweroff">Shut down</button></div>':''}`;
+  tick();const f=$('input',el)||$('.abtn',el);if(f)setTimeout(()=>f.focus(),60)};
+ el.onsubmit=async e=>{e.preventDefault();const i=$('input',el),f=$('.acard',el),er=$('.aerr',el);if(!cur||f.classList.contains('busy'))return;f.classList.add('busy');er.textContent='';
+  try{if(NATIVE)AUTH=await post(mode==='lock'?'/api/auth/unlock':'/api/auth/login',{name:cur.name,password:i?i.value:''});
+   try{localStorage.setItem('halo-last',cur.name)}catch(x){}
+   if(mode==='lock'){AUTH.locked=false;lastAct=Date.now();el.classList.remove('show');setTimeout(()=>el.remove(),350);return}
+   if(NATIVE){ss.set('halo.quick','1');el.classList.add('out');setTimeout(()=>location.reload(),260)}/* load this person's own desktop */
+   else{ss.set('halo.in','1');AUTH.user=cur;fillMenuUser();el.classList.remove('show');setTimeout(()=>el.remove(),350);welcome()}}
+  catch(x){f.classList.remove('busy','shake');void f.offsetWidth;f.classList.add('shake');er.textContent=x.message;if(i){i.value='';i.focus()}}};
+ el.onkeydown=el.onkeyup=e=>{if(e.target.tagName!=='INPUT'||!e.getModifierState)return;const er=$('.aerr',el),on=e.getModifierState('CapsLock'),m='Caps Lock is on';if(on&&!er.textContent)er.textContent=m;else if(!on&&er.textContent===m)er.textContent=''};
+ el.oninput=()=>{const er=$('.aerr',el);if(er&&NATIVE&&er.textContent!=='Caps Lock is on')er.textContent=''};
+ el.onclick=e=>{const t=e.target.closest('button[type=button]');if(!t)return;
+  if(t.dataset.u){cur=users.find(u=>u.name===t.dataset.u)||cur;draw()}else if(t.dataset.p)power(t.dataset.p);else if('out' in t.dataset)signOut()};
+ /* accounts kept on a HALODATA drive come back a few seconds after boot: keep the list current */
+ if(mode==='login'&&NATIVE){const key=l=>l.map(u=>u.name+u.hasPassword+u.full).join();const iv=setInterval(async()=>{if(!el.isConnected)return clearInterval(iv);
+  try{const a=await H('/api/auth'),i=$('input',el);if(key(a.users)!==key(users)&&!(i&&i.value)){AUTH=a;users=a.users;cur=users.find(u=>u.name===(cur&&cur.name))||users.find(u=>u.name===lsGet('halo-last'))||users[0];draw()}}catch(x){}},4000)}
+ draw();document.body.appendChild(el);tick();requestAnimationFrame(()=>el.classList.add('show'))}
+async function lockScreen(){if(!AUTH||!AUTH.user||$('.auth'))return;try{if(NATIVE)await post('/api/auth/lock',{})}catch(e){return toast('Could not lock the screen',e.message)}AUTH.locked=true;authScreen('lock')}
+async function signOut(){if(!AUTH||!AUTH.user)return;
+ if(!NATIVE){ss.del('halo.in');AUTH.user=null;[...W].forEach(close);fillMenuUser();authScreen('login');return}
+ await flushStore();try{await post('/api/auth/logout',{})}catch(e){}wipeLocal();ss.set('halo.quick','1');location.reload()}
+function fillMenuUser(){const m=$('#lmu'),u=AUTH&&AUTH.user;if(m){m.innerHTML=u?`${avatar(u,'sm')}<span><b>${esc(uname(u))}</b><small>${NATIVE?u.admin?'Administrator':'Standard account':'This browser'}</small></span>`:'';m.style.display=u?'':'none'}
+ $$('#lm [data-a="lock"],#lm [data-a="signout"]').forEach(b=>b.style.display=AUTH?'':'none')}
+/* lock by itself after the chosen idle time */
+let lastAct=Date.now();['pointermove','pointerdown','keydown','wheel'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+setInterval(()=>{if(S.lockMins&&AUTH&&AUTH.user&&!AUTH.locked&&Date.now()-lastAct>=S.lockMins*60000)lockScreen()},15000);
+/* Settings › Accounts */
+let ACF=null; /* the accounts form open in Settings */
+function fillAccts(el){if(!el)return;
+ if(!NATIVE||!AUTH||!AUTH.user){el.innerHTML=`<div class="acr">${avatar(GUEST,'sm')}<div class="acn"><b>Guest</b><small>This browser</small></div></div><p class="wcred">On the installed Halo, accounts are real Linux users, each with a password, a home folder, settings and a terminal of their own.</p>`;return}
+ const me=AUTH.user,list=AUTH.users||[];
+ const pwForm=(u,self)=>`<form class="acf" data-f="pw" data-n="${esc(u.name)}">${self&&u.hasPassword?'<input class="fld" type="password" name="old" placeholder="Current password" autocomplete="current-password">':''}<input class="fld" type="password" name="new" placeholder="New password" autocomplete="new-password"><input class="fld" type="password" name="new2" placeholder="New password again" autocomplete="new-password"><p class="wcred">At least 4 characters. Leave both blank to sign in without a password.</p><div class="acfb"><button class="btn">Save password</button><button class="btn g" type="button" data-acx>Cancel</button></div><div class="aerr2" role="alert"></div></form>`;
+ el.innerHTML=list.map(u=>{const self=u.name===me.name;return`<div class="acr">${avatar(u,'sm')}<div class="acn"><b>${esc(uname(u))}</b><small>${esc(u.name)}${u.admin?' · Administrator':''}${self?' · You':''}${u.hasPassword?'':' · No password'}</small></div>
+  ${self||me.admin?`<button class="btn g" data-ap="${esc(u.name)}">${u.hasPassword?'Change password':'Set password'}</button>`:''}${me.admin&&!self?`<button class="btn g" data-aa="${esc(u.name)}">${u.admin?'Remove admin':'Make admin'}</button>`:''}${me.admin&&!self&&u.name!=='halo'?`<button class="btn g" data-ar="${esc(u.name)}">Remove</button>`:''}</div>
+  ${ACF&&ACF.k==='pw'&&ACF.name===u.name?pwForm(u,self):''}`}).join('')
+  +(me.admin?ACF&&ACF.k==='add'?`<form class="acf" data-f="add"><input class="fld" name="full" placeholder="Full name" autocomplete="off"><input class="fld" name="name" placeholder="Username" autocomplete="off" spellcheck="false"><input class="fld" type="password" name="new" placeholder="Password" autocomplete="new-password"><input class="fld" type="password" name="new2" placeholder="Password again" autocomplete="new-password"><label class="acck"><input type="checkbox" name="admin"> Administrator: can manage accounts and use sudo</label><div class="acfb"><button class="btn">Add account</button><button class="btn g" type="button" data-acx>Cancel</button></div><div class="aerr2" role="alert"></div></form>`:'<button class="btn g acadd" data-aadd>Add account…</button>':'<p class="wcred">Only an administrator can add or remove accounts.</p>');
+ const done=(a,t,m)=>{AUTH=a;ACF=null;fillAccts(el);fillMenuUser();toast(t,m)};
+ el.onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ap){ACF={k:'pw',name:t.dataset.ap};fillAccts(el);$('.acf input',el)?.focus()}
+  else if('aadd' in t.dataset){ACF={k:'add'};fillAccts(el);$('.acf input',el)?.focus()}
+  else if('acx' in t.dataset){ACF=null;fillAccts(el)}
+  else if(t.dataset.aa){const u=list.find(x=>x.name===t.dataset.aa);try{done(await post('/api/accounts/update',{name:u.name,admin:!u.admin}),uname(u)+(u.admin?' is no longer an administrator':' is now an administrator'),'')}catch(x){toast('Could not change that',x.message)}}
+  else if(t.dataset.ar){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Remove, with their files?';t.classList.add('danger');return}
+   t.disabled=true;t.textContent='Removing…';try{done(await post('/api/accounts/remove',{name:t.dataset.ar}),'Account removed',t.dataset.ar+' and their home folder are gone')}catch(x){toast('Could not remove it',x.message);fillAccts(el)}}};
+ el.onsubmit=async e=>{e.preventDefault();const f=e.target,v=k=>f.elements[k]?f.elements[k].value:'',er=$('.aerr2',f),b=$('button:not([type])',f);er.textContent='';
+  if(v('new')!==v('new2')){er.textContent='The two passwords are different';return}b.disabled=true;
+  try{if(f.dataset.f==='pw')done(await post('/api/accounts/password',{name:f.dataset.n,old:v('old'),new:v('new')}),'Password saved',v('new')?'Use it the next time you sign in':'This account now signs in without a password');
+   else done(await post('/api/accounts/add',{name:v('name').trim(),full:v('full').trim(),password:v('new'),admin:f.elements.admin.checked}),'Account added',(v('full').trim()||v('name'))+' can now sign in')}
+  catch(x){er.textContent=x.message;b.disabled=false}};
+ el.oninput=e=>{const f=e.target.form;if(!f||f.dataset.f!=='add')return;if(e.target.name==='name')f.dataset.typed=1;
+  else if(e.target.name==='full'&&!f.dataset.typed)f.elements.name.value=e.target.value.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'').replace(/^[^a-z]+/,'').slice(0,20)}}
 /* ---------- clock ---------- */
-function tick(){const d=new Date(),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('#clock').textContent=d.toLocaleDateString([],{weekday:'short'})+' '+t;$('#wt').textContent=t;$('#wd').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}
+function tick(){const d=new Date(),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('#clock').textContent=d.toLocaleDateString([],{weekday:'short'})+' '+t;$('#wt').textContent=t;$('#wd').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});const at=$('.auth .atime');if(at){at.textContent=t;$('.auth .adate').textContent=$('#wd').textContent}}
 /* ---------- boot ---------- */
 applyTheme();paintWall();buildDock();quick();tick();renderToday();setInterval(()=>{tick();renderToday()},10000);
 if(NATIVE){sysRefresh();setInterval(sysRefresh,15000)}
 requestAnimationFrame(()=>{const p=$('#boot .pb i');if(p)p.style.width='100%'});
-setTimeout(()=>{const bt=$('#boot');if(!bt)return;bt.style.opacity=0;setTimeout(()=>bt.remove(),500);
- if(innerWidth>=900){openApp('notes');const t=openApp('term');t.x=innerWidth-t.w-40;t.y=innerHeight-t.h-120;place(t)}
- toast('Welcome to Halo','Press Ctrl K to search, or right-click the desktop.')},900);
+function welcome(){if(innerWidth>=900){openApp('notes');const t=openApp('term');t.x=innerWidth-t.w-40;t.y=innerHeight-t.h-120;place(t)}
+ const u=AUTH&&AUTH.user;toast(u&&!['halo','guest'].includes(u.name)?'Welcome, '+uname(u):'Welcome to Halo','Press Ctrl K to search, or right-click the desktop.')}
+fillMenuUser();
+if(AUTH&&!AUTH.user)authScreen('login');else if(AUTH&&AUTH.locked)authScreen('lock');
+const startUp=()=>{if(!AUTH||AUTH.user)welcome()};
+if(ss.get('halo.quick')){ss.del('halo.quick');$('#boot')?.remove();startUp()} /* straight after signing in or out */
+else setTimeout(()=>{const bt=$('#boot');if(!bt)return;bt.style.opacity=0;setTimeout(()=>bt.remove(),500);startUp()},900);
 }
 </script>
 </body>
