@@ -639,7 +639,8 @@ function renderRealTerm(b,w){b.style.background='#0f1412';b.innerHTML='<div clas
    theme:{background:'#0f1412',foreground:'#d6f5e3',cursor:'#7ee2a8',cursorAccent:'#0f1412',selectionBackground:'#2f5a46',green:'#7ee2a8',brightGreen:'#a6f0c4',blue:'#6cb6ff',brightBlue:'#9fcfff',red:'#ff8a7a'}});
   fit=new FitAddon.FitAddon();t.loadAddon(fit);t.open(box);fit.fit();t.focus();w.term=t;
   /* Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in most Linux terminals */
-  t.attachCustomKeyEventHandler(e=>{if(e.type!=='keydown'||!e.ctrlKey||!e.shiftKey)return true;const k=e.key.toLowerCase();
+  t.attachCustomKeyEventHandler(e=>{if(e.altKey&&e.key.toLowerCase()==='w')return false;/* let Halo close the window */
+   if(e.type!=='keydown'||!e.ctrlKey||!e.shiftKey)return true;const k=e.key.toLowerCase();
    if(k==='c'){const s=t.getSelection();if(s)navigator.clipboard?.writeText(s).catch(()=>{});return false}
    if(k==='v'){navigator.clipboard?.readText().then(x=>{if(x){q+=x;flush()}}).catch(()=>toast('Paste blocked','Right-click is not available, so type it for now'));return false}return true});
   t.onData(d=>{if(!alive){if(d==='\r'){t.reset();start()}return}q+=d;flush()});

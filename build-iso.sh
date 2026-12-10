@@ -144,6 +144,12 @@ Type=idle
 EOF
 : > "$R/etc/issue"; : > "$R/etc/motd"
 
+log "Fresh user state"
+# The image must start like a new computer: no saved Halo settings, shell history or app
+# caches left by earlier runs or by testing halod inside this folder.
+rm -rf "$R/var/lib/halo/"* "$R/home/halo/.bash_history" "$R/home/halo/.config" "$R/home/halo/.cache" \
+  "$R/home/halo/.halo" "$R/home/halo/.halo-session.log" "$R/home/halo/nohup.out" "$R/root/.bash_history"
+
 log "Initramfs"
 TMPDIR=/tmp chroot "$R" update-initramfs -u >/dev/null
 cleanup; trap - EXIT
