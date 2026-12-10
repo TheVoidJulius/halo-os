@@ -150,4 +150,20 @@ with sync_playwright() as p:
         calc.locator(f'button:text-is("{k}")').click(); page.wait_for_timeout(60)
     shot(page, "recorder-calculator")
 
+    # OS Lab: one picture per simulator
+    for name, tab, wall, theme, setup in [
+        ("lab-cpu", "cpu", 0, "light", lambda: (page.click('.lbb [data-book]'), page.click('.lbb [data-k="alg"] [data-v="srtf"]'))),
+        ("lab-pages", "mem", 3, "dark", lambda: page.click('.lbb [data-k="alg"] [data-v="lru"]')),
+        ("lab-deadlock", "dl", 1, "light", lambda: (page.click('[data-rp]'), page.select_option('[data-rp]', '1'),
+                                                    page.fill('[data-rq="0"]', '1'), page.fill('[data-rq="2"]', '2'), page.click('[data-req]'),
+                                                    page.evaluate("document.querySelector('.lbb').scrollTop = 9999"))),
+        ("lab-disk", "disk", 2, "dark", lambda: page.click('.lbb [data-k="alg"] [data-v="sstf"]')),
+        ("lab-sync", "sync", 4, "light", lambda: [page.click(f'[data-t="{t}"]') for t in ["P1", "P2", "P1", "C1", "P2", "P1", "P2", "P1", "P2"]]),
+    ]:
+        fresh(page, theme=theme, wall=wall)
+        place(page, "lab", 150, 52, 1140, 760)
+        page.click(f'.lbt [data-v="{tab}"]'); page.wait_for_timeout(250)
+        setup(); page.wait_for_timeout(900)
+        shot(page, name)
+
     b.close()

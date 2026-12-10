@@ -41,8 +41,25 @@ Task Manager lists every running process from `/proc`, with its CPU and memory u
 ![Terminal and Task Manager](docs/screenshots/terminal-taskmgr.png)
 *Captured with `halod` serving the desktop, as on the booted OS.*
 
+### OS Lab: operating-system algorithms you can watch
+An app with five interactive simulators for the core topics of an operating-systems course. Edit the inputs and see the result immediately:
+
+- **CPU scheduling:** FCFS, SJF, SRTF, Round Robin and Priority (with and without preemption). Shows a Gantt chart, completion, turnaround, waiting and response times, and a comparison of every algorithm.
+- **Page replacement:** FIFO, LRU and Optimal. Shows the frames after every reference, hits and faults, and faults for 1 to 7 frames, with Belady's anomaly highlighted.
+- **Deadlock:** the Banker's algorithm. Checks whether the state is safe, explains each step of the safe sequence, and grants or refuses resource requests.
+- **Disk scheduling:** FCFS, SSTF, SCAN, C-SCAN, LOOK and C-LOOK, with the head's path drawn and total head movement compared.
+- **Producer–consumer:** two producers and two consumers share a buffer guarded by the `empty`, `full` and `mutex` semaphores. Threads visibly sleep and wake.
+
+The results are checked against the worked examples in Silberschatz, *Operating System Concepts* (for example FIFO 15, LRU 12 and Optimal 9 page faults for the classic reference string, and SRTF average waiting time 6.5). The algorithms are plain functions you can call from the browser console as `OSLAB.sched(...)`, `OSLAB.pages(...)`, `OSLAB.banker(...)`, `OSLAB.request(...)` and `OSLAB.disk(...)`.
+
+![CPU scheduling](docs/screenshots/lab-cpu.png)
+![Page replacement](docs/screenshots/lab-pages.png)
+![Deadlock: Banker's algorithm](docs/screenshots/lab-deadlock.png)
+![Disk scheduling](docs/screenshots/lab-disk.png)
+![Producer–consumer](docs/screenshots/lab-sync.png)
+
 ### Apps
-Notes, Files, Terminal, Task Manager, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
+Notes, Files, Terminal, Task Manager, OS Lab, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
 
 - **Weather:** current conditions and a 7-day forecast for any city (Open-Meteo, no account needed).
 - **Camera and Photos:** take photos with a webcam; Photos shows them alongside your Paint drawings.

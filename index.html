@@ -144,6 +144,47 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .tmt td:first-child{max-width:330px;overflow:hidden;text-overflow:ellipsis}.tmt td small{display:block;color:var(--sub);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .tmt th:nth-child(n+2),.tmt td:nth-child(n+2){text-align:right}
 .tmt tr[data-p]{cursor:default}.tmt tr[data-p]:hover{background:var(--hov)}.tmt tr.sel{background:color-mix(in srgb,var(--ac) 18%,transparent)!important}.tmt tr.k{opacity:.6}
+.lab{display:flex;flex-direction:column;height:100%;min-height:0}
+.lbt{padding:12px 14px 8px;border-bottom:1px solid var(--line)}.lbt .seg button,.lbseg button{padding:6px 11px;font-size:13px;min-height:32px}
+.lbb{flex:1;overflow:auto;padding:12px 16px 18px}
+.lbb h4{margin:16px 0 8px;font-size:14px}.lbb h4 small{color:var(--sub);font-weight:500}
+.lbd{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 10px}
+.lbr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lbl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub)}.lbl .fld{color:var(--ink)}
+.lbn{width:64px!important;padding:5px 7px!important;text-align:right}
+.lbtab{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin:4px 0}
+.lbtab th{color:var(--sub);font-weight:600;text-align:right;padding:5px 10px;border-bottom:1px solid var(--line)}
+.lbtab td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line)}
+.lbtab th:first-child,.lbtab td:first-child{text-align:left}.lbtab tr.on td{font-weight:700}.lbtab .bel{color:#e5484d;font-weight:700}
+.lbin td{padding:3px 6px}.lbx{width:26px;height:26px;border-radius:7px;color:var(--sub)}.lbx:hover{background:var(--hov)}
+.lbdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.lbavg td{font-weight:700;border-bottom:0}
+.gantt{display:flex;height:40px;border-radius:9px;overflow:hidden;gap:2px}
+.gb{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;min-width:2px;animation:gbin .35s both;overflow:hidden}
+.gb.idle{background:repeating-linear-gradient(45deg,#868e96 0 6px,#adb5bd 6px 12px)!important;color:#fff}
+@keyframes gbin{from{opacity:0;transform:scaleY(.4)}to{opacity:1;transform:none}}
+.gtime{display:flex;font-size:11px;color:var(--sub);margin:3px 0 10px;font-variant-numeric:tabular-nums}.gtime span{min-width:2px}
+.lbbars{display:grid;gap:6px;max-width:560px}.lbbar{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;font-size:13px}
+.lbbar i{height:10px;background:var(--hov);border-radius:5px;overflow:hidden}.lbbar u{display:block;height:100%;background:color-mix(in srgb,var(--ac) 45%,transparent);border-radius:5px}
+.lbbar.on{font-weight:700}.lbbar.on u{background:var(--ac)}.lbbar b{text-align:right;font-variant-numeric:tabular-nums}
+.pgw{overflow:auto;margin:6px 0}.pg{border-collapse:separate;border-spacing:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.pg th{color:var(--sub);font-weight:600;padding:2px 4px;min-width:26px}.pg td{background:var(--hov);border-radius:6px;text-align:center;height:28px;min-width:28px}
+.pg td.h{background:#2f9e44;color:#fff;font-weight:700}.pg td.n{background:#f76707;color:#fff;font-weight:700}
+.pg td.pf{background:none;font-size:10px;height:auto}.pg td.pf.no{color:#f76707}.pg td.pf.ok{color:#2f9e44}
+.lbsum{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.lbsum>div{background:var(--hov);border-radius:12px;padding:9px 14px;min-width:110px}
+.lbsum small{display:block;color:var(--sub);font-size:12px}.lbsum b{font-size:20px}.lbsum em{display:block;font-style:normal;font-size:11px;color:#e5484d}
+.lbmats{display:flex;gap:18px;flex-wrap:wrap}.lbm .lbn{width:52px!important}.lbm td{padding:3px 5px}
+.lbverd{padding:10px 12px;border-radius:10px;font-size:14px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lbverd.ok{background:color-mix(in srgb,#2f9e44 16%,transparent)}.lbverd.bad{background:color-mix(in srgb,#e5484d 16%,transparent)}
+.lbtrace{font-size:13px;color:var(--sub);line-height:1.7;margin:4px 0;padding-left:22px;font-variant-numeric:tabular-nums}
+.dsk{width:100%;max-width:640px;display:block;margin:6px 0}.dsk line{stroke:var(--line);stroke-width:2}
+.dsk polyline{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linejoin:round}.dsk circle{fill:var(--solid);stroke:var(--ac);stroke-width:2}.dsk circle.hd{fill:var(--ac)}
+.dsk text{font-size:11px;fill:var(--sub);font-variant-numeric:tabular-nums}
+.buf{display:flex;gap:6px;margin:10px 0}.buf div{width:52px;height:52px;border-radius:10px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:700}
+.buf div.f{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.lbcode{background:var(--hov);border-radius:10px;padding:10px 12px;font:12px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow:auto;margin:8px 0}
+.lblog{font-size:13px;line-height:1.6;max-height:200px;overflow:auto;padding-left:22px;color:var(--sub);margin:6px 0}
+.lblog .p{color:var(--ink)}.lblog .c{color:var(--ink)}.lblog .blk{color:#e5484d}.lblog .wake{color:#2f9e44}
 .tmf{display:flex;gap:8px;align-items:center;padding:10px 14px}.tmi{flex:1;font-size:13px;color:var(--sub);min-width:0}
 .calc{display:flex;flex-direction:column;height:100%;padding:12px;gap:10px;background:light-dark(#f2f3f5,#14161b)}
 .calc .scr{text-align:right;padding:8px 6px}
@@ -441,6 +482,7 @@ const I={
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
  mon:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
  taskmgr:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
+ lab:'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
  weather:'<circle cx="8" cy="9" r="3"/><path d="M8 3v1M3 9h1M4.5 5.5l.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.3A2.9 2.9 0 0 0 9 20z"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m3 17 5-4 4 3 3-2 6 4"/>',
@@ -499,6 +541,7 @@ const APPS={
  music:{n:'Music',c:'#8b5cf6',w:520,h:540,r:renderMusic},
  mon:{n:'Monitor',c:'#14a38b',w:560,h:440,r:renderMon},
  taskmgr:{n:'Task Manager',c:'#0b7285',w:720,h:520,r:renderTaskMgr},
+ lab:{n:'OS Lab',c:'#364fc7',w:940,h:660,r:renderLab},
  snake:{n:'Snake',c:'#2e9e5b',w:540,h:460,r:renderSnake},
  weather:{n:'Weather',c:'#f08c00',w:620,h:430,r:renderWeather},
  camera:{n:'Camera',c:'#0f9fb5',w:640,h:460,r:renderCamera},
@@ -684,6 +727,183 @@ function renderTaskMgr(b,w){let rows=[],sel=null,sort='cpu',desc=true,all=false,
  if($('.tmall input',b))$('.tmall input',b).onchange=e=>{all=e.target.checked;draw()};
  eb.onclick=()=>end(false);kb.onclick=()=>end(true);
  w.onClose=()=>{closed=true;clearTimeout(timer)};load()}
+/* ---------- OS Lab: classic operating-system algorithms, simulated step by step ---------- */
+const LAB={
+ /* CPU scheduling. ps:[{id,at,bt,pr}] (lower pr = more important). Returns the Gantt chart and per-process times. */
+ sched(ps,alg,q=2){const P=ps.map((p,idx)=>Object.assign({},p,{idx,rem:p.bt,st:null,ct:null})),n=P.length,g=[];let t=0,done=0;
+  const push=(id,s,e)=>{if(e<=s)return;const l=g[g.length-1];if(l&&l.id===id&&l.e===s)l.e=e;else g.push({id,s,e})};
+  if(alg==='rr'){const order=[...P].sort((a,b)=>a.at-b.at||a.idx-b.idx),Q=[];let i=0;const admit=()=>{while(i<n&&order[i].at<=t)Q.push(order[i++])};admit();
+   while(done<n){if(!Q.length){push('idle',t,order[i].at);t=order[i].at;admit();continue}
+    const p=Q.shift();if(p.st==null)p.st=t;const run=Math.min(q,p.rem);push(p.id,t,t+run);t+=run;p.rem-=run;admit();if(p.rem>0)Q.push(p);else{p.ct=t;done++}}}
+  else{const pre=alg==='srtf'||alg==='prp',key={fcfs:p=>[p.at,p.idx],sjf:p=>[p.bt,p.at,p.idx],srtf:p=>[p.rem,p.at,p.idx],prn:p=>[p.pr,p.at,p.idx],prp:p=>[p.pr,p.at,p.idx]}[alg];
+   const cmp=(a,b)=>{const x=key(a),y=key(b);for(let k=0;k<x.length;k++)if(x[k]!==y[k])return x[k]-y[k];return 0};
+   while(done<n){const r=P.filter(p=>p.at<=t&&p.rem>0);
+    if(!r.length){const nx=Math.min(...P.filter(p=>p.rem>0).map(p=>p.at));push('idle',t,nx);t=nx;continue}
+    const p=r.sort(cmp)[0];if(p.st==null)p.st=t;let run=p.rem;
+    if(pre){const nx=P.filter(x=>x.at>t&&x.rem>0).map(x=>x.at);if(nx.length)run=Math.min(run,Math.min(...nx)-t)}
+    push(p.id,t,t+run);t+=run;p.rem-=run;if(!p.rem){p.ct=t;done++}}}
+  const rows=P.map(p=>({id:p.id,at:p.at,bt:p.bt,pr:p.pr,ct:p.ct,tat:p.ct-p.at,wt:p.ct-p.at-p.bt,rt:p.st-p.at})),avg=k=>rows.reduce((s,r)=>s+r[k],0)/n;
+  return{gantt:g,rows,avg:{tat:avg('tat'),wt:avg('wt'),rt:avg('rt')},end:t,switches:g.filter(x=>x.id!=='idle').length-1}},
+ /* Page replacement: ref string, number of frames, fifo|lru|opt */
+ pages(ref,f,alg){const fr=[],steps=[],last={};let faults=0,fifo=0;
+  ref.forEach((p,i)=>{const hit=fr.includes(p);let victim=null;
+   if(!hit){faults++;if(fr.length<f)fr.push(p);else{let j=0;
+    if(alg==='fifo'){j=fifo;fifo=(fifo+1)%f}
+    else if(alg==='lru')j=fr.reduce((b,x,k)=>last[x]<last[fr[b]]?k:b,0);
+    else{const nxt=x=>{const v=ref.indexOf(x,i+1);return v<0?Infinity:v};j=fr.reduce((b,x,k)=>nxt(x)>nxt(fr[b])?k:b,0)}
+    victim=fr[j];fr[j]=p}}
+   last[p]=i;steps.push({p,hit,frames:[...fr],victim})});
+  return{steps,faults,hits:ref.length-faults}},
+ /* Banker's algorithm: safety check */
+ banker(avail,max,alloc){const n=alloc.length,m=avail.length,need=max.map((r,i)=>r.map((x,j)=>x-alloc[i][j])),work=[...avail],fin=Array(n).fill(false),seq=[],trace=[];
+  if(need.some(r=>r.some(x=>x<0)))return{need,error:'Allocation is more than Max for some process'};
+  let prog=true;while(prog){prog=false;for(let i=0;i<n;i++)if(!fin[i]&&need[i].every((x,j)=>x<=work[j])){const before=[...work];for(let j=0;j<m;j++)work[j]+=alloc[i][j];trace.push({i,before,after:[...work]});fin[i]=true;seq.push(i);prog=true}}
+  return{need,safe:fin.every(Boolean),seq,trace,stuck:fin.map((f,i)=>f?-1:i).filter(i=>i>=0)}},
+ /* Banker's algorithm: can process i be given req right now? */
+ request(i,req,avail,max,alloc){const B=LAB.banker(avail,max,alloc);if(B.error)return{ok:false,why:B.error};
+  if(req.some((x,j)=>x>B.need[i][j]))return{ok:false,why:`P${i} asked for more than it said it would ever need (its Need is ${B.need[i].join(' ')})`};
+  if(req.some((x,j)=>x>avail[j]))return{ok:false,wait:true,why:`Not enough free right now (Available is ${avail.join(' ')}), so P${i} must wait`};
+  const a2=avail.map((x,j)=>x-req[j]),al2=alloc.map((r,k)=>k===i?r.map((x,j)=>x+req[j]):r),S=LAB.banker(a2,max,al2);
+  return S.safe?{ok:true,why:`Granted: the system stays safe (sequence ${S.seq.map(k=>'P'+k).join(' → ')})`,avail:a2,alloc:al2}:{ok:false,wait:true,why:`Refused: granting it would leave the system unsafe, so P${i} must wait`}},
+ /* Disk scheduling: head moves through requests q. Returns the path and total head movement. */
+ disk(q,h,alg,max=199,dir='up'){let path=[h];const lo=q.filter(x=>x<h).sort((a,b)=>a-b),hi=q.filter(x=>x>=h).sort((a,b)=>a-b);
+  if(alg==='fcfs')path.push(...q);
+  else if(alg==='sstf'){const r=[...q];let c=h;while(r.length){let k=0;r.forEach((x,i)=>{if(Math.abs(x-c)<Math.abs(r[k]-c))k=i});c=r.splice(k,1)[0];path.push(c)}}
+  else{const up=dir==='up',first=up?hi:[...lo].reverse(),second=up?[...lo].reverse():hi;path.push(...first);
+   if(alg==='scan'){if(second.length)path.push(up?max:0);path.push(...second)}
+   else if(alg==='look')path.push(...second);
+   else if(alg==='cscan'){if(second.length){path.push(up?max:0,up?0:max);path.push(...(up?lo:[...hi].reverse()))}}
+   else if(alg==='clook')path.push(...(up?lo:[...hi].reverse()))}
+  path=path.filter((x,i)=>i===0||x!==path[i-1]);
+  return{path,total:path.slice(1).reduce((s,x,i)=>s+Math.abs(x-path[i]),0)}}};
+window.OSLAB=LAB; /* for tests and the curious, from the browser console */
+const LABC=['#4263eb','#f76707','#2f9e44','#d6336c','#7048e8','#1098ad','#e8590c','#5c940d','#c2255c','#364fc7'];
+const SCHED_N={fcfs:'FCFS',sjf:'SJF',srtf:'SRTF',rr:'Round Robin',prn:'Priority',prp:'Priority (preemptive)'};
+function renderLab(b,w){let tab='cpu';
+ const L={cpu:{alg:'fcfs',q:2,ps:[{id:'P1',at:0,bt:5,pr:3},{id:'P2',at:1,bt:3,pr:1},{id:'P3',at:2,bt:8,pr:4},{id:'P4',at:3,bt:6,pr:2},{id:'P5',at:4,bt:2,pr:5}]},
+  mem:{alg:'fifo',f:3,ref:'7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1'},
+  dl:{avail:[3,3,2],max:[[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]],alloc:[[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]],res:null},
+  disk:{alg:'fcfs',q:'98 183 37 122 14 124 65 67',h:53,max:199,dir:'up'},
+  sync:null};
+ const nums=s=>String(s).split(/[\s,]+/).filter(Boolean).map(Number).filter(Number.isFinite);
+ const seg=(k,opts,cur)=>`<div class="seg lbseg" data-k="${k}">${opts.map(([v,n])=>`<button class="${v===cur?'sel':''}" data-v="${v}">${n}</button>`).join('')}</div>`;
+ const col=id=>id==='idle'?'#868e96':LABC[(parseInt(String(id).replace(/\D/g,''))||0)%LABC.length];
+ b.innerHTML=`<div class="lab"><div class="lbt">${seg('tab',[['cpu','CPU scheduling'],['mem','Page replacement'],['dl','Deadlock'],['disk','Disk scheduling'],['sync','Producer–consumer']],tab)}</div><div class="lbb"></div></div>`;
+ const body=$('.lbb',b);
+ /* ---- CPU scheduling ---- */
+ const cpu=()=>{const c=L.cpu;
+  body.innerHTML=`<p class="lbd">The CPU picks which ready process runs next. Edit the processes, pick an algorithm, and compare waiting times. Lower priority number = more important.</p>
+   <div class="lbr">${seg('alg',Object.entries(SCHED_N),c.alg)}${c.alg==='rr'?`<label class="lbl">Quantum <input class="fld lbn" data-q type="number" min="1" value="${c.q}"></label>`:''}</div>
+   <table class="lbtab lbin"><thead><tr><th>Process</th><th>Arrival</th><th>Burst</th><th>Priority</th><th></th></tr></thead><tbody>${c.ps.map((p,i)=>`<tr data-i="${i}"><td><span class="lbdot" style="background:${col(p.id)}"></span>${esc(p.id)}</td>${['at','bt','pr'].map(k=>`<td><input class="fld lbn" type="number" min="${k==='bt'?1:0}" data-f="${k}" value="${p[k]}"></td>`).join('')}<td><button class="lbx" data-del aria-label="Remove ${esc(p.id)}">×</button></td></tr>`).join('')}</tbody></table>
+   <div class="lbr"><button class="btn g" data-add>Add process</button><button class="btn g" data-rand>Random</button><button class="btn g" data-book>Textbook example</button></div>
+   <div class="lbout"></div>`;
+  const out=$('.lbout',body);
+  const run=()=>{if(!c.ps.length){out.innerHTML='<div class="empty">Add a process</div>';return}
+   const R=LAB.sched(c.ps,c.alg,c.q),T=R.end||1;
+   const all=Object.keys(SCHED_N).map(a=>[a,LAB.sched(c.ps,a,c.q).avg.wt]),mx=Math.max(...all.map(x=>x[1]),1);
+   out.innerHTML=`<h4>Gantt chart: ${SCHED_N[c.alg]}${c.alg==='rr'?' (quantum '+c.q+')':''}</h4>
+    <div class="gantt">${R.gantt.map((s,i)=>`<div class="gb${s.id==='idle'?' idle':''}" style="flex:${s.e-s.s};background:${col(s.id)};animation-delay:${i*90}ms" title="${s.id}: ${s.s}–${s.e}">${s.e-s.s>=T/40?s.id==='idle'?'idle':esc(s.id):''}</div>`).join('')}</div>
+    <div class="gtime">${R.gantt.map(s=>`<span style="flex:${s.e-s.s}">${s.s}</span>`).join('')}<b>${T}</b></div>
+    <table class="lbtab"><thead><tr><th>Process</th><th>Arrival</th><th>Burst</th>${/^pr/.test(c.alg)?'<th>Priority</th>':''}<th>Completion</th><th>Turnaround</th><th>Waiting</th><th>Response</th></tr></thead>
+    <tbody>${R.rows.map(r=>`<tr><td><span class="lbdot" style="background:${col(r.id)}"></span>${esc(r.id)}</td><td>${r.at}</td><td>${r.bt}</td>${/^pr/.test(c.alg)?`<td>${r.pr}</td>`:''}<td>${r.ct}</td><td>${r.tat}</td><td>${r.wt}</td><td>${r.rt}</td></tr>`).join('')}
+    <tr class="lbavg"><td colspan="${/^pr/.test(c.alg)?5:4}">Average</td><td>${R.avg.tat.toFixed(2)}</td><td>${R.avg.wt.toFixed(2)}</td><td>${R.avg.rt.toFixed(2)}</td></tr></tbody></table>
+    <p class="lbd">Turnaround = completion − arrival. Waiting = turnaround − burst. Response = first run − arrival. Context switches: ${Math.max(0,R.switches)}.</p>
+    <h4>Average waiting time, all algorithms</h4><div class="lbbars">${all.map(([a,v])=>`<div class="lbbar${a===c.alg?' on':''}"><span>${SCHED_N[a]}</span><i><u style="width:${v/mx*100}%"></u></i><b>${v.toFixed(2)}</b></div>`).join('')}</div>`};
+  body.oninput=e=>{const t=e.target;if(t.dataset.q!=null){c.q=Math.max(1,+t.value||1);run()}else if(t.dataset.f){const p=c.ps[+t.closest('tr').dataset.i];p[t.dataset.f]=Math.max(t.dataset.f==='bt'?1:0,Math.round(+t.value)||0);run()}};
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+   if(t.closest('[data-k="alg"]')){c.alg=t.dataset.v;cpu();return}
+   if('del' in t.dataset)c.ps.splice(+t.closest('tr').dataset.i,1);
+   else if('add' in t.dataset){const k=Math.max(0,...c.ps.map(p=>+p.id.replace(/\D/g,'')))+1;c.ps.push({id:'P'+k,at:c.ps.length?Math.max(...c.ps.map(p=>p.at)):0,bt:4,pr:k})}
+   else if('rand' in t.dataset){const n=4+Math.floor(Math.random()*3);c.ps=Array.from({length:n},(_,i)=>({id:'P'+(i+1),at:i?Math.floor(Math.random()*8):0,bt:1+Math.floor(Math.random()*9),pr:1+Math.floor(Math.random()*5)}))}
+   else if('book' in t.dataset)c.ps=[{id:'P1',at:0,bt:8,pr:3},{id:'P2',at:1,bt:4,pr:1},{id:'P3',at:2,bt:9,pr:4},{id:'P4',at:3,bt:5,pr:2}];
+   else return;cpu()};
+  run()};
+ /* ---- Page replacement ---- */
+ const mem=()=>{const c=L.mem;const AL={fifo:'FIFO',lru:'LRU',opt:'Optimal'};
+  body.innerHTML=`<p class="lbd">When memory is full and a new page is needed, the OS must replace a page. A <b>fault</b> means the page was not in memory.</p>
+   <div class="lbr"><label class="lbl" style="flex:1">Reference string <input class="fld" data-ref value="${esc(c.ref)}"></label><label class="lbl">Frames <input class="fld lbn" data-fr type="number" min="1" max="10" value="${c.f}"></label></div>
+   <div class="lbr">${seg('alg',Object.entries(AL),c.alg)}<button class="btn g" data-belady title="FIFO with this string has MORE faults with 4 frames than with 3">Belady's anomaly</button></div><div class="lbout"></div>`;
+  const out=$('.lbout',body);
+  const run=()=>{const ref=nums(c.ref);if(!ref.length){out.innerHTML='<div class="empty">Type page numbers separated by spaces</div>';return}
+   const R=LAB.pages(ref,c.f,c.alg),fs=[1,2,3,4,5,6,7];
+   out.innerHTML=`<div class="pgw"><table class="pg"><tr><th>Ref</th>${R.steps.map(s=>`<th>${s.p}</th>`).join('')}</tr>
+    ${Array.from({length:c.f},(_,k)=>`<tr><th>F${k+1}</th>${R.steps.map(s=>{const v=s.frames[k];return`<td class="${v===s.p?(s.hit?'h':'n'):''}">${v??''}</td>`}).join('')}</tr>`).join('')}
+    <tr><th></th>${R.steps.map(s=>`<td class="pf ${s.hit?'ok':'no'}">${s.hit?'hit':'fault'}</td>`).join('')}</tr></table></div>
+    <div class="lbsum"><div><small>Page faults</small><b>${R.faults}</b></div><div><small>Hits</small><b>${R.hits}</b></div><div><small>Hit ratio</small><b>${(R.hits/ref.length*100).toFixed(1)}%</b></div><div><small>Fault ratio</small><b>${(R.faults/ref.length*100).toFixed(1)}%</b></div></div>
+    <h4>Faults for 1 to 7 frames</h4><table class="lbtab"><thead><tr><th>Algorithm</th>${fs.map(f=>`<th>${f}</th>`).join('')}</tr></thead><tbody>${Object.keys(AL).map(a=>{let prev=Infinity;return`<tr${a===c.alg?' class="on"':''}><td>${AL[a]}</td>${fs.map(f=>{const v=LAB.pages(ref,f,a).faults,bad=v>prev;prev=v;return`<td${bad?' class="bel" title="More frames, more faults: Belady’s anomaly"':''}>${v}</td>`}).join('')}</tr>`}).join('')}</tbody></table>
+    <p class="lbd">Green = the page was already in memory. Orange = a fault that loaded the page. A red number in the table is Belady's anomaly: more frames giving more faults (only FIFO can do this).</p>`};
+  body.oninput=e=>{const t=e.target;if(t.dataset.ref!=null)c.ref=t.value;else if(t.dataset.fr!=null)c.f=Math.min(10,Math.max(1,+t.value||1));else return;run()};
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.closest('[data-k="alg"]')){c.alg=t.dataset.v;mem()}else if('belady' in t.dataset){Object.assign(c,{ref:'1 2 3 4 1 2 5 1 2 3 4 5',alg:'fifo',f:3});mem()}};
+  run()};
+ /* ---- Deadlock: Banker's algorithm ---- */
+ const dl=()=>{const c=L.dl,m=c.avail.length,n=c.alloc.length,R='ABCDEFGH'.slice(0,m).split('');
+  const mat=(k,a)=>`<table class="lbtab lbm"><thead><tr><th></th>${R.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${a.map((row,i)=>`<tr><td>P${i}</td>${row.map((x,j)=>`<td><input class="fld lbn" type="number" min="0" data-m="${k}" data-i="${i}" data-j="${j}" value="${x}"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  body.innerHTML=`<p class="lbd">The Banker's algorithm only gives out resources if every process could still finish afterwards (a <b>safe state</b>). Edit the numbers, then check safety or try a request.</p>
+   <div class="lbr"><label class="lbl">Processes <input class="fld lbn" type="number" min="1" max="8" data-np value="${n}"></label><label class="lbl">Resource types <input class="fld lbn" type="number" min="1" max="6" data-nr value="${m}"></label><button class="btn g" data-book>Textbook example</button></div>
+   <div class="lbmats"><div><h4>Allocation</h4>${mat('alloc',c.alloc)}</div><div><h4>Max</h4>${mat('max',c.max)}</div><div><h4>Need <small>= Max − Allocation</small></h4><div class="lbneed"></div></div></div>
+   <div class="lbr"><b>Available</b>${c.avail.map((x,j)=>`<label class="lbl">${R[j]} <input class="fld lbn" type="number" min="0" data-av="${j}" value="${x}"></label>`).join('')}</div>
+   <div class="lbout"></div>
+   <h4>Request resources</h4><div class="lbr"><select class="fld" data-rp style="width:auto">${c.alloc.map((_,i)=>`<option value="${i}">P${i}</option>`).join('')}</select>${R.map((r,j)=>`<label class="lbl">${r} <input class="fld lbn" type="number" min="0" value="0" data-rq="${j}"></label>`).join('')}<button class="btn" data-req>Request</button></div><div class="lbres"></div>`;
+  const out=$('.lbout',body);
+  const run=()=>{const B=LAB.banker(c.avail,c.max,c.alloc);
+   $('.lbneed',body).innerHTML=`<table class="lbtab lbm"><thead><tr><th></th>${R.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${B.need.map((row,i)=>`<tr><td>P${i}</td>${row.map(x=>`<td class="${x<0?'bel':''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+   if(B.error){out.innerHTML=`<div class="lbverd bad">${esc(B.error)}</div>`;return}
+   out.innerHTML=`<div class="lbverd ${B.safe?'ok':'bad'}">${B.safe?`Safe. Every process can finish in this order: <b>${B.seq.map(i=>'P'+i).join(' → ')}</b>`:`Unsafe: ${B.stuck.map(i=>'P'+i).join(', ')} can never be sure to finish. A deadlock is possible.`}</div>
+    <ol class="lbtrace">${B.trace.map(s=>`<li>P${s.i} needs ${B.need[s.i].join(' ')} ≤ free ${s.before.join(' ')}, so it runs, finishes and returns ${c.alloc[s.i].join(' ')} → free ${s.after.join(' ')}</li>`).join('')}</ol>`};
+  const resize=(np,nr)=>{const fit=(a,r,cc)=>Array.from({length:r},(_,i)=>Array.from({length:cc},(_,j)=>a[i]?.[j]??0));c.alloc=fit(c.alloc,np,nr);c.max=fit(c.max,np,nr);c.avail=Array.from({length:nr},(_,j)=>c.avail[j]??0)};
+  body.oninput=e=>{const t=e.target,v=Math.max(0,Math.round(+t.value)||0);
+   if(t.dataset.m){c[t.dataset.m][+t.dataset.i][+t.dataset.j]=v;run()}else if(t.dataset.av!=null){c.avail[+t.dataset.av]=v;run()}};
+  body.onchange=e=>{const t=e.target;if(t.dataset.np!=null||t.dataset.nr!=null){resize(Math.min(8,Math.max(1,+$('[data-np]',body).value||1)),Math.min(6,Math.max(1,+$('[data-nr]',body).value||1)));dl()}};
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+   if('book' in t.dataset){Object.assign(c,{avail:[3,3,2],max:[[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]],alloc:[[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]]});dl()}
+   else if('req' in t.dataset){const i=+$('[data-rp]',body).value,req=$$('[data-rq]',body).map(x=>Math.max(0,+x.value||0)),r=LAB.request(i,req,c.avail,c.max,c.alloc);
+    $('.lbres',body).innerHTML=`<div class="lbverd ${r.ok?'ok':'bad'}">P${i} requests ${req.join(' ')}: ${esc(r.why)}${r.ok?' <button class="btn g" data-apply>Apply it</button>':''}</div>`;
+    if(r.ok)$('[data-apply]',body).onclick=()=>{c.avail=r.avail;c.alloc=r.alloc;dl();toast('Request granted','P'+i+' now holds more resources')}}};
+  run()};
+ /* ---- Disk scheduling ---- */
+ const disk=()=>{const c=L.disk,AL={fcfs:'FCFS',sstf:'SSTF',scan:'SCAN',cscan:'C-SCAN',look:'LOOK',clook:'C-LOOK'};
+  body.innerHTML=`<p class="lbd">The disk head must visit every requested cylinder. Each algorithm picks a different order, so the head travels a different distance.</p>
+   <div class="lbr"><label class="lbl" style="flex:1">Request queue <input class="fld" data-dq value="${esc(c.q)}"></label><label class="lbl">Head <input class="fld lbn" type="number" min="0" data-dh value="${c.h}"></label><label class="lbl">Last cylinder <input class="fld lbn" type="number" min="1" data-dm value="${c.max}"></label></div>
+   <div class="lbr">${seg('alg',Object.entries(AL),c.alg)}${/scan|look/.test(c.alg)?seg('dir',[['up','Moving up'],['down','Moving down']],c.dir):''}</div><div class="lbout"></div>`;
+  const out=$('.lbout',body);
+  const run=()=>{const q=nums(c.q).filter(x=>x>=0&&x<=c.max),h=Math.min(c.max,Math.max(0,c.h));if(!q.length){out.innerHTML='<div class="empty">Type cylinder numbers between 0 and '+c.max+'</div>';return}
+   const R=LAB.disk(q,h,c.alg,c.max,c.dir),W=600,H=Math.max(140,R.path.length*22+30),x=v=>20+v/c.max*(W-40),y=i=>20+i*((H-40)/Math.max(1,R.path.length-1));
+   const all=Object.keys(AL).map(a=>[a,LAB.disk(q,h,a,c.max,c.dir).total]),mx=Math.max(...all.map(v=>v[1]));
+   out.innerHTML=`<div class="lbsum"><div><small>Total head movement</small><b>${R.total}</b></div><div><small>Requests</small><b>${q.length}</b></div><div><small>Average seek</small><b>${(R.total/q.length).toFixed(1)}</b></div></div>
+    <svg class="dsk" viewBox="0 0 ${W} ${H}" role="img" aria-label="Head movement chart"><line x1="20" x2="${W-20}" y1="10" y2="10"/>${[0,Math.round(c.max/2),c.max].map(v=>`<text x="${x(v)}" y="8" text-anchor="middle">${v}</text>`).join('')}
+     <polyline points="${R.path.map((v,i)=>x(v)+','+y(i)).join(' ')}"/>${R.path.map((v,i)=>`<circle cx="${x(v)}" cy="${y(i)}" r="${i?4:6}" class="${i?'':'hd'}"/><text x="${x(v)+(v>c.max*.85?-8:8)}" y="${y(i)+4}" text-anchor="${v>c.max*.85?'end':'start'}">${v}</text>`).join('')}</svg>
+    <p class="lbd">Order: ${R.path.join(' → ')}${c.alg==='cscan'?'. The jump back to the other end counts as movement here; some books leave it out.':''}</p>
+    <h4>Total head movement, all algorithms</h4><div class="lbbars">${all.map(([a,v])=>`<div class="lbbar${a===c.alg?' on':''}"><span>${AL[a]}</span><i><u style="width:${v/mx*100}%"></u></i><b>${v}</b></div>`).join('')}</div>`};
+  body.oninput=e=>{const t=e.target;if(t.dataset.dq!=null)c.q=t.value;else if(t.dataset.dh!=null)c.h=Math.max(0,+t.value||0);else if(t.dataset.dm!=null)c.max=Math.max(1,+t.value||1);else return;run()};
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;const k=t.closest('[data-k]');if(!k)return;c[k.dataset.k]=t.dataset.v;disk()};
+  run()};
+ /* ---- Producer–consumer with semaphores ---- */
+ const sync=()=>{if(!L.sync){const N=L.syncN||5;L.sync={N,buf:[],S:{empty:N,full:0,mutex:1},Bq:{empty:[],full:[]},log:[],item:0,auto:null}}const c=L.sync;
+  const log=(t,k='')=>{c.log.unshift({t,k});c.log.length=Math.min(c.log.length,60)};
+  const blocked=who=>c.Bq.empty.some(x=>x.who===who)||c.Bq.full.some(x=>x.who===who);
+  const wait=(s,who,cont)=>{if(c.S[s]>0){c.S[s]--;cont()}else{c.Bq[s].push({who,cont});log(`${who}: wait(${s}) → ${s} is 0, so ${who} sleeps`,'blk')}};
+  const signal=(s,who)=>{if(c.Bq[s].length){const w=c.Bq[s].shift();log(`${who}: signal(${s}) wakes ${w.who}`,'wake');w.cont()}else c.S[s]++};
+  const crit=(who,f)=>{c.S.mutex=0;f();c.S.mutex=1};
+  const produce=who=>{if(blocked(who))return;wait('empty',who,()=>{crit(who,()=>{const it=++c.item;c.buf.push(it);log(`${who} puts item ${it} in the buffer`,'p')});signal('full',who)})};
+  const consume=who=>{if(blocked(who))return;wait('full',who,()=>{crit(who,()=>{const it=c.buf.shift();log(`${who} takes item ${it} from the buffer`,'c')});signal('empty',who)})};
+  const T=['P1','P2','C1','C2'];
+  const draw=()=>{body.innerHTML=`<p class="lbd">Producers put items in a shared buffer of ${c.N} slots and consumers take them out. Three semaphores keep them safe: <b>empty</b> counts free slots, <b>full</b> counts items, and <b>mutex</b> lets one thread touch the buffer at a time.</p>
+   <div class="lbsum">${['empty','full','mutex'].map(s=>`<div><small>${s}</small><b>${c.S[s]}</b>${c.Bq[s]&&c.Bq[s].length?`<em>sleeping: ${c.Bq[s].map(x=>x.who).join(', ')}</em>`:''}</div>`).join('')}</div>
+   <div class="buf">${Array.from({length:c.N},(_,i)=>`<div class="${i<c.buf.length?'f':''}">${c.buf[i]??''}</div>`).join('')}</div>
+   <div class="lbr">${T.map(t=>`<button class="btn ${t[0]==='P'?'':'g'}" data-t="${t}" ${blocked(t)?'disabled':''}>${t} ${t[0]==='P'?'produce':'consume'}${blocked(t)?' (asleep)':''}</button>`).join('')}<button class="btn g" data-auto>${c.auto?'Stop':'Run automatically'}</button><button class="btn g" data-reset>Reset</button><label class="lbl">Buffer size <input class="fld lbn" type="number" min="1" max="10" data-n value="${c.N}"></label></div>
+   <pre class="lbcode">producer:  wait(empty); wait(mutex); put item; signal(mutex); signal(full);
+consumer:  wait(full);  wait(mutex); take item; signal(mutex); signal(empty);</pre>
+   <ol class="lblog">${c.log.map(l=>`<li class="${l.k}">${esc(l.t)}</li>`).join('')||'<li>Press a button to start</li>'}</ol>`};
+  const reset=N=>{clearInterval(c.auto);if(N)L.syncN=N;L.sync=null;sync()};
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+   if(t.dataset.t){const who=t.dataset.t;who[0]==='P'?produce(who):consume(who);draw()}
+   else if('auto' in t.dataset){if(c.auto){clearInterval(c.auto);c.auto=null}else c.auto=setInterval(()=>{if(!body.isConnected||L.sync!==c){clearInterval(c.auto);return}const free=T.filter(x=>!blocked(x));if(!free.length)return;const who=free[Math.floor(Math.random()*free.length)];who[0]==='P'?produce(who):consume(who);draw()},800);draw()}
+   else if('reset' in t.dataset)reset()};
+  body.onchange=e=>{if(e.target.dataset.n!=null)reset(Math.min(10,Math.max(1,+e.target.value||1)))};body.oninput=null;
+  draw()};
+ const show=()=>{body.oninput=body.onchange=null;({cpu,mem,dl,disk,sync})[tab]();body.scrollTop=0};
+ $('.lbt',b).onclick=e=>{const t=e.target.closest('button');if(!t)return;tab=t.dataset.v;$$('.lbt button',b).forEach(x=>x.classList.toggle('sel',x===t));if(L.sync&&L.sync.auto&&tab!=='sync'){clearInterval(L.sync.auto);L.sync.auto=null}show()};
+ w.onClose=()=>{if(L.sync)clearInterval(L.sync.auto)};show()}
 /* ---------- Calculator ---------- */
 function calc(s){s=String(s).replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**');if(!/^[\d+\-*/().%\s]+$/.test(s)||!/\d/.test(s))return null;try{const v=Function('"use strict";return('+s+')')();return Number.isFinite(v)?+v.toPrecision(12):null}catch(e){return null}}
 function renderCalc(b,w){let ex='',done=false;const K=['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];
