@@ -169,6 +169,14 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 .acr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.acn{flex:1;min-width:140px}.acn b{display:block;font-size:14px}.acn small{color:var(--sub);font-size:12px}
 .acf{display:grid;gap:8px;padding:10px 0 12px;max-width:380px}.acf .wcred{margin:0}.acfb{display:flex;gap:8px}.acck{display:flex;gap:8px;align-items:center;font-size:13px}
 .aerr2{color:#e5484d;font-size:13px}.acadd{margin-top:10px}.btn.danger{background:#e5484d;color:#fff}
+.ins{padding:22px 26px;max-width:640px}.ins h2{margin:0 0 10px;font-size:22px}.ins p{color:var(--sub);line-height:1.55;margin:0 0 12px}
+.insl{line-height:1.7;padding-left:20px;margin:0 0 16px}.insb{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.insd{display:grid;gap:8px}.insc{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink)}
+.insc span{font-size:13px;color:var(--sub)}.insc small{font-size:12px;color:var(--sub)}.insc.sel{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.insc.off{opacity:.5;cursor:default}.insc:not(.off):hover{border-color:color-mix(in srgb,var(--ac) 60%,var(--line))}
+.inswarn{background:color-mix(in srgb,#e5484d 14%,transparent);border-radius:12px;padding:12px 14px;line-height:1.55;margin:0 0 14px;font-size:14px}
+.insbar{height:10px;border-radius:5px;background:var(--hov);overflow:hidden;margin:14px 0 8px}.insbar i{display:block;height:100%;background:var(--ac);transition:width .8s}
+.ins code{font:13px "JetBrains Mono",ui-monospace,monospace;background:var(--hov);padding:1px 6px;border-radius:5px}
 .lab{display:flex;flex-direction:column;height:100%;min-height:0}
 .lbt{padding:12px 14px 8px;border-bottom:1px solid var(--line)}.lbt .seg button,.lbseg button{padding:6px 11px;font-size:13px;min-height:32px}
 .lbb{flex:1;overflow:auto;padding:12px 16px 18px}
@@ -519,6 +527,7 @@ const I={
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
  mon:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
  taskmgr:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
+ install:'<path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
  lab:'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
  weather:'<circle cx="8" cy="9" r="3"/><path d="M8 3v1M3 9h1M4.5 5.5l.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.3A2.9 2.9 0 0 0 9 20z"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -578,6 +587,7 @@ const APPS={
  music:{n:'Music',c:'#8b5cf6',w:520,h:540,r:renderMusic},
  mon:{n:'Monitor',c:'#14a38b',w:560,h:440,r:renderMon},
  taskmgr:{n:'Task Manager',c:'#0b7285',w:720,h:520,r:renderTaskMgr},
+ install:{n:'Install Halo',c:'#2b8a3e',w:640,h:600,r:renderInstall},
  lab:{n:'OS Lab',c:'#364fc7',w:940,h:660,r:renderLab},
  snake:{n:'Snake',c:'#2e9e5b',w:540,h:460,r:renderSnake},
  weather:{n:'Weather',c:'#f08c00',w:620,h:430,r:renderWeather},
@@ -764,6 +774,47 @@ function renderTaskMgr(b,w){let rows=[],sel=null,sort='cpu',desc=true,all=false,
  if($('.tmall input',b))$('.tmall input',b).onchange=e=>{all=e.target.checked;draw()};
  eb.onclick=()=>end(false);kb.onclick=()=>end(true);
  w.onClose=()=>{closed=true;clearTimeout(timer)};load()}
+/* ---------- Install Halo: copy the live system onto an internal drive ---------- */
+const GB=x=>x>=1e12?(x/1e12).toFixed(1)+' TB':x>=1e10?Math.round(x/1e9)+' GB':(x/1e9).toFixed(1)+' GB';
+const FSN={ntfs:'Windows (NTFS)',vfat:'FAT32',exfat:'exFAT',ext4:'Linux (ext4)',btrfs:'Linux (Btrfs)',xfs:'Linux (XFS)',swap:'Linux swap',crypto_LUKS:'Encrypted (LUKS)',hfsplus:'macOS (HFS+)',apfs:'macOS (APFS)',bitlocker:'Windows (BitLocker)'};
+function renderInstall(b,w){let view='intro',info=null,disks=null,pick=null,timer=null,closed=false;
+ const TR={usb:'USB',sata:'SATA',nvme:'NVMe',ata:'ATA',virtio:'Virtual',mmc:'SD card',scsi:'SCSI'};
+ const dname=d=>d.model||d.name;
+ const parts=d=>d.parts.length?d.parts.map(p=>`${FSN[p.fs]||p.fs||'Unformatted'}${p.label?' “'+esc(p.label)+'”':''}, ${GB(p.size)}`).join(' · '):'Empty: no partitions';
+ const prog=()=>info.state==='done'?`<h2>Halo is installed</h2><p>Restart the computer and take out the USB drive when the screen goes dark. Halo will start from the internal drive.</p><div class="insbar"><i style="width:100%"></i></div><div class="insb"><button class="btn" data-restart>Restart now</button></div>`
+  :info.state==='failed'?`<h2>The installation stopped</h2><div class="inswarn">${esc(info.error)}</div><p>The USB drive is unchanged. The drive you chose may be partly written, so you can try again.</p><div class="insb"><button class="btn" data-again>Try again</button></div>`
+  :`<h2>Installing Halo…</h2><p>${esc(info.step)}</p><div class="insbar"><i style="width:${info.percent}%"></i></div><p class="wcred">${Math.floor(info.percent)}% · Keep the computer on and the USB drive in.</p>`;
+ const draw=()=>{let h;
+  if(!NATIVE)h=`<h2>Install Halo on a computer</h2><p>Installing needs Halo running on the computer itself. Start the computer from the Halo USB drive, sign in as an administrator and open <b>Install Halo</b>. It copies Halo onto the internal drive, so the computer starts Halo without the USB drive and keeps everything.</p>`;
+  else if(!info)h='<div class="empty">Checking this computer…</div>';
+  else if(['running','done','failed'].includes(info.state))h=prog();
+  else if(!info.live)h='<h2>Halo is installed</h2><p>This computer already runs Halo from its own drive, and everything you do is kept.</p>';
+  else if(!(AUTH&&AUTH.user&&AUTH.user.admin))h='<h2>Install Halo</h2><p>Only an administrator can install Halo. Sign in to an administrator account to continue.</p>';
+  else if(!info.efi)h='<h2>This computer started in BIOS mode</h2><p>Halo installs for UEFI, which nearly every computer from the last ten years supports. Open the firmware settings (often F2, F10 or Del at power-on), turn on UEFI boot, and start Halo from the USB drive again.</p>';
+  else if(view==='intro')h=`<h2>Install Halo on this computer</h2>
+   <p>Halo is running from the USB drive. Installing copies it onto a drive inside this computer, so it starts by itself, runs faster and keeps everything you do.</p>
+   <ul class="insl"><li>The drive you choose is <b>completely erased</b>. Anything on it, including Windows, is lost.</li><li>Your accounts, passwords, settings and files from this session come with you.</li><li>You need a drive of at least 8 GB. It takes about 5 minutes.</li></ul>
+   <div class="insb"><button class="btn" data-go="disks">Choose a drive</button></div>`;
+  else if(view==='disks')h=`<h2>Where should Halo go?</h2>${!disks?'<div class="empty">Looking for drives…</div>':!disks.length?'<div class="empty">No drives found</div>':`<div class="insd">${disks.map((d,i)=>`<button class="insc${d.why?' off':''}${pick&&pick.path===d.path?' sel':''}" data-i="${i}" ${d.why?'disabled':''}><b>${esc(dname(d))}</b><span>${GB(d.size)} · ${TR[d.tran]||d.tran||'Drive'} · ${esc(d.name)}</span><small>${esc(d.why||parts(d))}</small></button>`).join('')}</div>`}
+   <div class="insb"><button class="btn g" data-go="intro">Back</button><button class="btn" data-go="confirm" ${pick?'':'disabled'}>Continue</button></div>`;
+  else h=`<h2>Erase ${esc(dname(pick))}?</h2>
+   <div class="inswarn"><b>Everything on this ${GB(pick.size)} drive will be erased and cannot be recovered.</b><br>On it now: ${esc(parts(pick))}</div>
+   <label class="lbl">Type <code>${esc(pick.name)}</code> to confirm <input class="fld" data-cf autocomplete="off" spellcheck="false" style="width:140px"></label>
+   <div class="aerr2" role="alert"></div>
+   <div class="insb"><button class="btn g" data-go="disks">Back</button><button class="btn danger" data-start disabled>Erase and install</button></div>`;
+  b.innerHTML=`<div class="ins">${h}</div>`;$('[data-cf]',b)?.focus()};
+ const loadDisks=async()=>{view='disks';disks=null;draw();try{disks=await H('/api/install/disks')}catch(x){disks=[];toast('Could not list the drives',x.message)}pick=pick&&disks.find(d=>d.path===pick.path&&!d.why)||null;if(!closed)draw()};
+ const poll=async first=>{try{info=await H('/api/install')}catch(e){if(!info)info={state:'idle',live:false,efi:false}}if(closed)return;
+  if(first||info.state!=='idle')draw();clearTimeout(timer);if(info.state==='running')timer=setTimeout(poll,1500)};
+ b.onclick=async e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
+  if(t.dataset.go==='disks')loadDisks();else if(t.dataset.go){view=t.dataset.go;draw()}
+  else if(t.dataset.i!=null){pick=disks[+t.dataset.i];draw()}
+  else if('start' in t.dataset){t.disabled=true;try{info=await post('/api/install/start',{disk:pick.path,confirm:$('[data-cf]',b).value.trim()});draw();poll()}catch(x){$('.aerr2',b).textContent=x.message;t.disabled=false}}
+  else if('restart' in t.dataset)power('reboot');
+  else if('again' in t.dataset){info.state='idle';loadDisks()}};
+ b.oninput=e=>{if(e.target.dataset.cf!=null)$('[data-start]',b).disabled=e.target.value.trim()!==pick.name};
+ w.onClose=()=>{closed=true;clearTimeout(timer)};
+ draw();if(NATIVE)poll(true)}
 /* ---------- OS Lab: classic operating-system algorithms, simulated step by step ---------- */
 const LAB={
  /* CPU scheduling. ps:[{id,at,bt,pr}] (lower pr = more important). Returns the Gantt chart and per-process times. */
@@ -1239,7 +1290,7 @@ function renderSettings(b,w){const draw=()=>{b.innerHTML=`<div class="set">
  <h3>Desktop</h3>
  <div class="row"><span>Magnify dock icons on hover</span><button class="tg${S.mag?' on':''}" data-t="mag" aria-label="Dock magnification"></button></div>
  <div class="row"><span>Interface sounds</span><button class="tg${S.sounds?' on':''}" data-t="sounds" aria-label="Sounds"></button></div>
- ${NATIVE?`<div class="row"><span>Storage<small style="display:block;color:var(--sub);font-size:13px">${SYS&&SYS.persistent?'Saving to your HALODATA drive.':'Not kept after shutdown. Plug in a USB drive named HALODATA and restart to keep notes and settings.'}</small></span></div>`:''}
+ ${NATIVE?`<div class="row"><span>Storage<small style="display:block;color:var(--sub);font-size:13px">${SYS&&SYS.persistent?SYS.live===false?'Halo is installed on this computer, so everything is kept.':'Saving to your HALODATA drive.':'Not kept after shutdown. Plug in a USB drive named HALODATA and restart to keep notes and settings.'}</small></span></div>`:''}
  <div class="row" style="border:0"><span>Erase notes, drawings and settings</span><button class="btn g" data-reset>Reset</button></div>
  <h3>Accounts</h3><div class="accts"></div>
  ${NATIVE?`<div class="row" style="border:0"><span>Lock the screen when idle</span><div class="seg">${[[0,'Never'],[5,'5 min'],[15,'15 min'],[30,'30 min']].map(([m,l])=>`<button class="${(S.lockMins||0)===m?'sel':''}" data-lk="${m}">${l}</button>`).join('')}</div></div>`:''}</div>`;fillAccts($('.accts',b))};

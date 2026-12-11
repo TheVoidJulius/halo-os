@@ -46,6 +46,12 @@ The built-in `halo` account starts with no password. Give it one in Settings.
 ![Sign-in screen](docs/screenshots/sign-in.png)
 ![Settings: accounts](docs/screenshots/accounts.png)
 
+### Install Halo on a computer
+The **Install Halo** app copies the running system from the USB drive onto an internal drive, so the computer starts Halo by itself and keeps everything. It lists the drives with what is on them now, never offers the USB drive Halo is running from, and only erases a drive after you type its name. It makes a GPT disk with a 512 MB EFI partition and an ext4 root, copies the system with a progress bar, brings your accounts and files along, and installs the systemd-boot loader. Installing needs an administrator and a UEFI computer.
+
+![Choosing a drive](docs/screenshots/install-drive.png)
+![Confirming the erase](docs/screenshots/install-confirm.png)
+
 ### A real terminal and Task Manager
 On the bootable Halo, Terminal is a real `bash` shell running as the `halo` user in a pseudo-terminal, drawn with [xterm.js](https://xtermjs.org). Colours, `top`, `nano`, Ctrl+C and resizing all work. Ctrl+Shift+C and Ctrl+Shift+V copy and paste.
 

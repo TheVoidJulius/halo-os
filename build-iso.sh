@@ -46,7 +46,7 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   linux-image-amd64 live-boot systemd-sysv udev dbus libpam-systemd kbd \
   cage chromium python3 fonts-inter fonts-noto-core mesa-utils libgl1-mesa-dri libegl1 \
-  sudo network-manager wpasupplicant wireless-regdb alsa-utils \
+  sudo fdisk dosfstools efibootmgr systemd-boot-efi network-manager wpasupplicant wireless-regdb alsa-utils \
   xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xinit x11-xserver-utils \
   firmware-linux-free firmware-iwlwifi firmware-realtek firmware-atheros >/dev/null
 systemctl enable NetworkManager >/dev/null 2>&1 || true

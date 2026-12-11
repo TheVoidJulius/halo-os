@@ -32,6 +32,10 @@
 //!   POST /api/accounts/remove {name} | /api/accounts/update {name, full?, admin?}
 //!   POST /api/accounts/password {name, old, new}
 //!
+//!   GET  /api/install/disks                [{name, path, size, model, tran, removable, parts, why}]
+//!   GET  /api/install                      {state, step, percent, error, disk, live, efi}
+//!   POST /api/install/start {disk, confirm}  erase the disk and install Halo on it (administrators only)
+//!
 //! Accounts are real Linux users. Until someone signs in (and while the screen is locked),
 //! everything except sign-in, status and power is refused.
 
@@ -587,6 +591,7 @@ fn status() -> J {
         ("uptime", n(uptime.floor())),
         ("hostname", s(&read(Path::new("/etc/hostname")).unwrap_or_else(|| "halo".into()))),
         ("persistent", J::Bool(PERSISTENT.load(Ordering::Relaxed))),
+        ("live", J::Bool(is_live())),
     ])
 }
 
@@ -706,6 +711,10 @@ fn save_store(body: &[u8]) -> Result<(), (u16, &'static str)> {
 /// A drive or partition labelled HALODATA keeps Halo's data across reboots.
 fn mount_data() {
     let _ = fs::create_dir_all(DATA_DIR);
+    if !is_live() {
+        PERSISTENT.store(true, Ordering::Relaxed); // installed on a disk: everything is kept
+        return;
+    }
     for _ in 0..30 {
         if run("mountpoint", &["-q", DATA_DIR]).is_ok() {
             PERSISTENT.store(true, Ordering::Relaxed);
@@ -1218,6 +1227,352 @@ fn restore_accounts() {
     eprintln!("halod: restored saved accounts");
 }
 
+// ---------------------------------------------------------------- installer
+// Copies the running live system onto a disk and makes it boot on its own:
+// GPT with a 512 MB EFI partition and an ext4 root, systemd-boot as the boot loader.
+// The people, settings and files of this session come along.
+
+const TARGET: &str = "/mnt/halo-target";
+const MIN_DISK: f64 = 8e9;
+
+struct Inst {
+    state: &'static str, // idle, running, done, failed
+    step: String,
+    pct: f64,
+    error: String,
+    disk: String,
+}
+
+static INST: Mutex<Inst> = Mutex::new(Inst { state: "idle", step: String::new(), pct: 0.0, error: String::new(), disk: String::new() });
+
+fn inst() -> std::sync::MutexGuard<'static, Inst> {
+    INST.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Running from the USB stick (root is the live system's overlay) rather than an installed disk.
+fn is_live() -> bool {
+    fs::read_to_string("/proc/mounts").unwrap_or_default().lines().any(|l| {
+        let f: Vec<&str> = l.split(' ').collect();
+        f.len() > 2 && f[1] == "/" && f[2] == "overlay"
+    })
+}
+
+fn install_src() -> String {
+    std::env::var("HALOD_INSTALL_SRC").unwrap_or_else(|_| "/run/live/rootfs/filesystem.squashfs".into())
+}
+
+fn install_boot() -> String {
+    std::env::var("HALOD_INSTALL_BOOT").unwrap_or_else(|_| "/run/live/medium/live".into())
+}
+
+fn test_disk() -> Option<String> {
+    std::env::var("HALOD_TEST_DISK").ok()
+}
+
+fn json_num(j: Option<&J>) -> f64 {
+    match j {
+        Some(J::Num(x)) => *x,
+        Some(J::Str(t)) => t.trim().parse().unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+fn json_true(j: Option<&J>) -> bool {
+    match j {
+        Some(J::Bool(b)) => *b,
+        Some(J::Str(t)) => t == "1",
+        Some(J::Num(x)) => *x != 0.0,
+        _ => false,
+    }
+}
+
+/// The disk Halo was started from (never offered as a target).
+fn boot_disk() -> Option<String> {
+    let src = run("findmnt", &["-no", "SOURCE", "/run/live/medium"]).ok()?.trim().to_string();
+    if src.is_empty() {
+        return None;
+    }
+    let pk = run("lsblk", &["-no", "PKNAME", &src]).unwrap_or_default().trim().to_string();
+    Some(if pk.is_empty() { src.trim_start_matches("/dev/").to_string() } else { pk })
+}
+
+/// What is on a disk now, so the person knows what they are about to erase.
+fn disk_contents(path: &str) -> Vec<J> {
+    let out = run("lsblk", &["-J", "-b", "-o", "NAME,FSTYPE,LABEL,SIZE,MOUNTPOINT", path]).unwrap_or_default();
+    let mut v = Vec::new();
+    if let Some(J::Arr(devs)) = parse(out.as_bytes()).and_then(|j| j.get("blockdevices").cloned()) {
+        for d in devs {
+            if let Some(J::Arr(kids)) = d.get("children") {
+                for k in kids {
+                    v.push(obj(vec![
+                        ("fs", s(k.get("fstype").and_then(J::as_str).unwrap_or(""))),
+                        ("label", s(k.get("label").and_then(J::as_str).unwrap_or(""))),
+                        ("size", n(json_num(k.get("size")))),
+                        ("mounted", J::Bool(k.get("mountpoint").and_then(J::as_str).map(|m| !m.is_empty()).unwrap_or(false))),
+                    ]));
+                }
+            }
+        }
+    }
+    v
+}
+
+fn disks() -> Vec<J> {
+    let out = run("lsblk", &["-J", "-b", "-d", "-o", "NAME,SIZE,TYPE,MODEL,TRAN,RM,RO"]).unwrap_or_default();
+    let test = test_disk();
+    let boot = boot_disk();
+    let mut v = Vec::new();
+    let list = match parse(out.as_bytes()).and_then(|j| j.get("blockdevices").cloned()) {
+        Some(J::Arr(l)) => l,
+        _ => return v,
+    };
+    for d in list {
+        let name = d.get("name").and_then(J::as_str).unwrap_or("").to_string();
+        let path = format!("/dev/{}", name);
+        let is_test = test.as_deref() == Some(path.as_str());
+        if test.is_some() && !is_test {
+            continue; // testing: never offer a real drive
+        }
+        if d.get("type").and_then(J::as_str) != Some("disk") && !is_test {
+            continue;
+        }
+        if name.starts_with("zram") {
+            continue;
+        }
+        let size = json_num(d.get("size"));
+        let parts = disk_contents(&path);
+        let mounted = parts.iter().any(|p| json_true(p.get("mounted")));
+        let why = if boot.as_deref() == Some(name.as_str()) {
+            "Halo is running from this drive"
+        } else if json_true(d.get("ro")) {
+            "This drive is read-only"
+        } else if size < MIN_DISK {
+            "Too small: Halo needs at least 8 GB"
+        } else if mounted {
+            "In use: one of its partitions is open"
+        } else {
+            ""
+        };
+        v.push(obj(vec![
+            ("name", s(&name)),
+            ("path", s(&path)),
+            ("size", n(size)),
+            ("model", s(d.get("model").and_then(J::as_str).unwrap_or("").trim())),
+            ("tran", s(d.get("tran").and_then(J::as_str).unwrap_or(""))),
+            ("removable", J::Bool(json_true(d.get("rm")))),
+            ("parts", J::Arr(parts)),
+            ("why", s(why)),
+        ]));
+    }
+    v
+}
+
+fn install_info() -> J {
+    let g = inst();
+    obj(vec![
+        ("state", s(g.state)),
+        ("step", s(&g.step)),
+        ("percent", n((g.pct * 10.0).round() / 10.0)),
+        ("error", s(&g.error)),
+        ("disk", s(&g.disk)),
+        ("live", J::Bool(is_live() || test_disk().is_some())),
+        ("efi", J::Bool(Path::new("/sys/firmware/efi").exists() || test_disk().is_some())),
+    ])
+}
+
+fn install_start(disk: &str, confirm: &str) -> Res {
+    me_admin()?;
+    let is_test = test_disk().as_deref() == Some(disk);
+    if !is_test && !is_live() {
+        return err(400, "Halo is already installed on this computer");
+    }
+    if !is_test && !Path::new("/sys/firmware/efi").exists() {
+        return err(400, "This computer started Halo in legacy BIOS mode. Halo installs for UEFI only: turn on UEFI boot in the firmware settings and start Halo again");
+    }
+    let d = match disks().into_iter().find(|d| d.get("path").and_then(J::as_str) == Some(disk)) {
+        Some(d) => d,
+        None => return err(404, "That drive was not found"),
+    };
+    let why = d.get("why").and_then(J::as_str).unwrap_or("");
+    if !why.is_empty() {
+        return err(400, why);
+    }
+    if confirm != disk.trim_start_matches("/dev/") {
+        return err(400, "Type the drive's name exactly to confirm");
+    }
+    if !Path::new(&install_src()).join("usr/bin").is_dir() || !Path::new(&install_boot()).join("vmlinuz").is_file() {
+        return err(500, "Halo's system files were not found. Start Halo from its USB drive to install it");
+    }
+    {
+        let mut g = inst();
+        if g.state == "running" {
+            return err(409, "An installation is already running");
+        }
+        g.state = "running";
+        g.step = "Starting".into();
+        g.pct = 0.0;
+        g.error.clear();
+        g.disk = disk.into();
+    }
+    let disk = disk.to_string();
+    thread::spawn(move || {
+        let r = install_steps(&disk, is_test);
+        let _ = run("umount", &["-R", TARGET]);
+        let mut g = inst();
+        match r {
+            Ok(_) => {
+                g.state = "done";
+                g.pct = 100.0;
+                g.step = "Done".into();
+                eprintln!("halod: installed Halo on {}", disk);
+            }
+            Err(e) => {
+                eprintln!("halod: install failed: {}", e);
+                g.state = "failed";
+                g.error = e;
+            }
+        }
+    });
+    Ok(())
+}
+
+fn step(what: &str, pct: f64) {
+    let mut g = inst();
+    if g.step != what {
+        eprintln!("halod: install: {}", what);
+    }
+    g.step = what.into();
+    g.pct = pct;
+}
+
+fn partition(disk: &str, k: u32) -> String {
+    if disk.ends_with(|c: char| c.is_ascii_digit()) {
+        format!("{}p{}", disk, k)
+    } else {
+        format!("{}{}", disk, k)
+    }
+}
+
+fn used_bytes(p: &str) -> f64 {
+    run("df", &["-B1", "--output=used", p]).ok().and_then(|o| o.lines().nth(1).and_then(|l| l.trim().parse().ok())).unwrap_or(0.0)
+}
+
+fn uuid(dev: &str) -> Result<String, String> {
+    let u = run("blkid", &["-s", "UUID", "-o", "value", dev])?.trim().to_string();
+    if u.is_empty() {
+        Err(format!("{} has no UUID", dev))
+    } else {
+        Ok(u)
+    }
+}
+
+fn put(path: &str, text: &str) -> Result<(), String> {
+    let p = Path::new(path);
+    if let Some(d) = p.parent() {
+        fs::create_dir_all(d).map_err(|e| format!("{}: {}", d.display(), e))?;
+    }
+    fs::write(p, text).map_err(|e| format!("{}: {}", path, e))
+}
+
+fn copy_file(from: &str, to: &str) -> Result<(), String> {
+    if let Some(d) = Path::new(to).parent() {
+        fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    fs::copy(from, to).map(|_| ()).map_err(|e| format!("copying {}: {}", from, e))
+}
+
+fn install_steps(disk: &str, test: bool) -> Result<(), String> {
+    let src = install_src();
+    let boot = install_boot();
+    let t = |p: &str| format!("{}{}", TARGET, p);
+
+    step("Measuring the system", 1.0);
+    let total: f64 = run("du", &["-sbx", &src])?.split_whitespace().next().and_then(|x| x.parse().ok()).unwrap_or(3e9);
+
+    step("Partitioning the drive", 3.0);
+    let _ = run("umount", &["-R", TARGET]);
+    run("wipefs", &["-a", disk])?;
+    run_in(
+        "sfdisk",
+        &["-q", "--wipe", "always", disk],
+        "label: gpt\nsize=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=\"EFI\"\ntype=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=\"Halo\"\n",
+    )?;
+    let _ = run("udevadm", &["settle"]);
+    let (esp, root) = (partition(disk, 1), partition(disk, 2));
+    for _ in 0..50 {
+        if Path::new(&root).exists() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(200));
+    }
+
+    step("Formatting", 5.0);
+    run("mkfs.vfat", &["-F", "32", "-n", "HALOEFI", &esp])?;
+    run("mkfs.ext4", &["-F", "-q", "-L", "Halo", &root])?;
+    fs::create_dir_all(TARGET).map_err(|e| e.to_string())?;
+    run("mount", &[&root, TARGET])?;
+
+    step("Copying Halo", 6.0);
+    let base = used_bytes(TARGET);
+    let log = File::create("/tmp/halo-install-copy.log").map_err(|e| e.to_string())?;
+    let mut cp = Command::new("cp").arg("-a").arg(format!("{}/.", src)).arg(TARGET).stdout(Stdio::null()).stderr(Stdio::from(log)).spawn().map_err(|e| e.to_string())?;
+    loop {
+        match cp.try_wait() {
+            Ok(Some(st)) if st.success() => break,
+            Ok(Some(_)) => {
+                let e = fs::read_to_string("/tmp/halo-install-copy.log").unwrap_or_default();
+                return Err(format!("Copying failed: {}", e.lines().last().unwrap_or("cp failed")));
+            }
+            Ok(None) => {
+                let done = ((used_bytes(TARGET) - base) / total).max(0.0).min(0.99);
+                step("Copying Halo", 6.0 + 84.0 * done);
+                thread::sleep(Duration::from_secs(1));
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+
+    step("Bringing your accounts and files", 90.0);
+    for f in ["passwd", "shadow", "group", "gshadow", "subuid", "subgid"] {
+        let from = format!("/etc/{}", f);
+        if Path::new(&from).exists() {
+            copy_file(&from, &t(&format!("/etc/{}", f)))?;
+        }
+    }
+    run("cp", &["-a", "/home/.", &t("/home/")])?;
+    fs::create_dir_all(t(DATA_DIR)).map_err(|e| e.to_string())?;
+    let _ = run("cp", &["-a", &format!("{}/.", DATA_DIR), &t(&format!("{}/", DATA_DIR))]);
+
+    step("Setting up the system", 92.0);
+    let (ru, eu) = (uuid(&root)?, uuid(&esp)?);
+    put(&t("/etc/fstab"), &format!("# Written by the Halo installer\nUUID={} / ext4 errors=remount-ro 0 1\nUUID={} /boot/efi vfat umask=0077 0 2\n", ru, eu))?;
+    put(&t("/etc/hostname"), "halo\n")?;
+    put(&t("/etc/hosts"), "127.0.0.1\tlocalhost\n127.0.1.1\thalo\n::1\tlocalhost ip6-localhost ip6-loopback\n")?;
+    put(&t("/etc/machine-id"), "")?; // a new id is made at first boot
+
+    step("Installing the boot loader", 94.0);
+    let espm = t("/boot/efi");
+    fs::create_dir_all(&espm).map_err(|e| e.to_string())?;
+    run("mount", &[&esp, &espm])?;
+    let loader = "/usr/lib/systemd/boot/efi/systemd-bootx64.efi";
+    copy_file(loader, &format!("{}/EFI/BOOT/BOOTX64.EFI", espm))?; // what firmware starts when it has no boot entry
+    copy_file(loader, &format!("{}/EFI/systemd/systemd-bootx64.efi", espm))?;
+    copy_file(&format!("{}/vmlinuz", boot), &format!("{}/halo/vmlinuz", espm))?;
+    copy_file(&format!("{}/initrd.img", boot), &format!("{}/halo/initrd.img", espm))?;
+    put(&format!("{}/loader/loader.conf", espm), "default halo.conf\ntimeout 0\neditor no\n")?;
+    let entry = |title: &str, extra: &str| format!("title {}\nlinux /halo/vmlinuz\ninitrd /halo/initrd.img\noptions root=UUID={} rw loglevel=3 {}\n", title, ru, extra);
+    put(&format!("{}/loader/entries/halo.conf", espm), &entry("Halo OS", "quiet splash vt.global_cursor_default=0"))?;
+    put(&format!("{}/loader/entries/halo-safe.conf", espm), &entry("Halo OS (safe graphics)", "nomodeset"))?;
+    if !test {
+        // a named entry in the firmware's boot menu; the fallback path above works without it
+        let _ = run("efibootmgr", &["-q", "-c", "-d", disk, "-p", "1", "-L", "Halo OS", "-l", "\\EFI\\systemd\\systemd-bootx64.efi"]);
+    }
+
+    step("Finishing", 98.0);
+    let _ = run("sync", &[]);
+    Ok(())
+}
+
 // ---------------------------------------------------------------- terminal
 // A real login shell in a pseudo-terminal. The page polls for output (long poll) and posts keystrokes.
 
@@ -1538,6 +1893,12 @@ fn api(st: &mut TcpStream, req: &Req) {
         ("POST", "/api/accounts/add") => reply(st, add_account(&arg("name"), &arg("full"), &arg("password"), b.get("admin").and_then(J::as_bool).unwrap_or(false))),
         ("POST", "/api/accounts/remove") => reply(st, remove_account(&arg("name"))),
         ("POST", "/api/accounts/update") => reply(st, update_account(&arg("name"), b.get("full").and_then(J::as_str), b.get("admin").and_then(J::as_bool))),
+        ("GET", "/api/install") => send_json(st, 200, &install_info()),
+        ("GET", "/api/install/disks") => send_json(st, 200, &J::Arr(disks())),
+        ("POST", "/api/install/start") => match install_start(&arg("disk"), &arg("confirm")) {
+            Ok(_) => send_json(st, 200, &install_info()),
+            Err((c, m)) => fail(st, c, &m),
+        },
         ("POST", "/api/accounts/password") => reply(st, change_password(&arg("name"), &arg("old"), &arg("new"))),
         ("GET", "/api/status") => send_json(st, 200, &status()),
         ("GET", "/api/wifi") => match wifi_scan() {
