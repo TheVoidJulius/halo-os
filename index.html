@@ -542,7 +542,7 @@ const tile=(c,ic)=>`<div class="tile" style="--c:${c}"><svg viewBox="0 0 24 24">
 /* ---------- settings & data ---------- */
 const S=Object.assign({theme:'auto',accent:'#ff5a36',wall:0,mag:true,sounds:true,autoWall:true,wallMins:5,lockMins:0},load('set',{}));
 let notes=load('notes',null)||[
- {id:1,title:'Welcome to Halo',body:'Everything here works.\n\n• Drag a window by its title bar; push it to the left or right edge to snap it to half the screen, or to the top to fill it.\n• Ctrl K opens search: find apps and notes, or type a sum like 240*1.18.\n• Right-click the desktop for shortcuts.\n• Settings changes the accent colour, wallpaper and light or dark mode.\n\nYour notes and drawings stay in this browser.',t:Date.now()},
+ {id:1,title:'Welcome to Halo',body:'Everything here works.\n\n• Drag a window by its title bar; push it to the left or right edge to snap it to half the screen, or to the top to fill it.\n• Ctrl K opens search: find apps and notes, or type a sum like 240*1.18.\n• Right-click the desktop for shortcuts.\n• Settings changes the accent colour, wallpaper and light or dark mode.\n\n'+(NATIVE?'Your notes, drawings and settings belong to your account: other people who sign in cannot see them.':'Your notes and drawings stay in this browser.')+'',t:Date.now()},
  {id:2,title:'Groceries',body:'Oat milk\nLemons\nSourdough\nCoffee beans',t:Date.now()-36e5*5},
  {id:3,title:'Ideas',body:'A dock that learns which apps you open in the morning.\nWidgets you can pin to the desktop.',t:Date.now()-864e5*2}];
 let pics=load('pics',[]);
