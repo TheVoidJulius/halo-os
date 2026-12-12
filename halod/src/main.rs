@@ -1559,10 +1559,19 @@ fn install_steps(disk: &str, test: bool) -> Result<(), String> {
     copy_file(loader, &format!("{}/EFI/systemd/systemd-bootx64.efi", espm))?;
     copy_file(&format!("{}/vmlinuz", boot), &format!("{}/halo/vmlinuz", espm))?;
     copy_file(&format!("{}/initrd.img", boot), &format!("{}/halo/initrd.img", espm))?;
-    put(&format!("{}/loader/loader.conf", espm), "default halo.conf\ntimeout 0\neditor no\n")?;
-    let entry = |title: &str, extra: &str| format!("title {}\nlinux /halo/vmlinuz\ninitrd /halo/initrd.img\noptions root=UUID={} rw loglevel=3 {}\n", title, ru, extra);
-    put(&format!("{}/loader/entries/halo.conf", espm), &entry("Halo OS", "quiet splash vt.global_cursor_default=0"))?;
-    put(&format!("{}/loader/entries/halo-safe.conf", espm), &entry("Halo OS (safe graphics)", "nomodeset"))?;
+    // The mini kernel is a Multiboot2 kernel, which systemd-boot cannot load; the ISO carries it
+    // inside a small GRUB EFI program (halo-mini.efi) that systemd-boot can start instead.
+    let mini = format!("{}/halo-mini.efi", boot);
+    let has_mini = Path::new(&mini).is_file();
+    if has_mini { copy_file(&mini, &format!("{}/halo/mini.efi", espm))?; }
+    // with a second system to choose, show the menu for 2 seconds, as the USB drive does
+    put(&format!("{}/loader/loader.conf", espm), &format!("default halo.conf\ntimeout {}\neditor no\n", if has_mini { 2 } else { 0 }))?;
+    let entry = |title: &str, key: &str, extra: &str| format!("title {}\nsort-key {}\nlinux /halo/vmlinuz\ninitrd /halo/initrd.img\noptions root=UUID={} rw loglevel=3 {}\n", title, key, ru, extra);
+    put(&format!("{}/loader/entries/halo.conf", espm), &entry("Halo OS", "halo-1", "quiet splash vt.global_cursor_default=0"))?;
+    put(&format!("{}/loader/entries/halo-safe.conf", espm), &entry("Halo OS (safe graphics)", "halo-2", "nomodeset"))?;
+    if has_mini {
+        put(&format!("{}/loader/entries/halo-mini.conf", espm), "title Halo Mini Kernel (written from scratch)\nsort-key halo-3\nefi /halo/mini.efi\n")?;
+    }
     if !test {
         // a named entry in the firmware's boot menu; the fallback path above works without it
         let _ = run("efibootmgr", &["-q", "-c", "-d", disk, "-p", "1", "-L", "Halo OS", "-l", "\\EFI\\systemd\\systemd-bootx64.efi"]);

@@ -13,6 +13,14 @@ halo-mini.elf: $(OBJ) linker.ld
 boot.o: boot.S
 	$(CC) -m32 -c $< -o $@
 
+# One UEFI program holding GRUB and the kernel, so boot managers that cannot load Multiboot2
+# kernels themselves (like systemd-boot on an installed Halo) can still start it.
+halo-mini.efi: halo-mini.elf
+	printf 'set timeout=0\ninsmod all_video\nmultiboot2 /boot/halo-mini.elf\nboot\n' > efi-grub.cfg
+	grub-mkstandalone -O x86_64-efi -o $@ --modules="multiboot2 all_video" --locales= --themes= --fonts= \
+	  "boot/grub/grub.cfg=efi-grub.cfg" "boot/halo-mini.elf=halo-mini.elf"
+	rm -f efi-grub.cfg
+
 # A bootable ISO with only the mini kernel, for testing:  qemu-system-x86_64 -cdrom halo-mini.iso
 iso: halo-mini.elf
 	rm -rf isodir && mkdir -p isodir/boot/grub && cp halo-mini.elf isodir/boot/
@@ -20,5 +28,5 @@ iso: halo-mini.elf
 	grub-mkrescue -o halo-mini.iso isodir 2>/dev/null
 
 clean:
-	rm -rf *.o halo-mini.elf isodir halo-mini.iso
+	rm -rf *.o halo-mini.elf halo-mini.efi isodir halo-mini.iso
 .PHONY: iso clean

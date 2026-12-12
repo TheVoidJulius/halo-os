@@ -167,8 +167,9 @@ cp "$(ls -1 $R/boot/vmlinuz-* | tail -1)" $ISO/live/vmlinuz
 cp "$(ls -1 $R/boot/initrd.img-* | tail -1)" $ISO/live/initrd.img
 sync; echo 3 > /proc/sys/vm/drop_caches
 mksquashfs "$R" $ISO/live/filesystem.squashfs -comp xz -mem 512M -processors 4 -e boot -e .base-done -noappend -quiet
-make -s -C "$KIT/kernel" halo-mini.elf     # the from-scratch mini kernel, a second boot menu entry
+make -s -C "$KIT/kernel" halo-mini.elf halo-mini.efi   # the from-scratch mini kernel, an extra boot menu entry
 cp "$KIT/kernel/halo-mini.elf" $ISO/boot/halo-mini.elf
+cp "$KIT/kernel/halo-mini.efi" $ISO/live/halo-mini.efi   # for installed systems (systemd-boot starts this)
 cat > $ISO/boot/grub/grub.cfg <<'EOF'
 set timeout=2
 set default=0

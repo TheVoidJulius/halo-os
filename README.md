@@ -90,6 +90,8 @@ The boot menu has a second entry, **Halo Mini Kernel (written from scratch)**. I
 ![Halo Mini Kernel running four tasks](docs/screenshots/mini-kernel.png)
 ![Halo Mini Kernel catching a null pointer](docs/screenshots/mini-kernel-panic.png)
 
+It is in the boot menu of the USB drive and, after **Install Halo**, of the installed system too. That menu shows for 2 seconds before Halo OS starts. Installed systems boot with systemd-boot, which cannot load this kind of kernel, so the ISO also carries `halo-mini.efi`: a small GRUB program with the kernel inside it, which systemd-boot can start (`make -C kernel halo-mini.efi`).
+
 To build and try it on its own: `make -C kernel iso`, then `qemu-system-x86_64 -cdrom kernel/halo-mini.iso`. It is aimed at virtual machines and PCs that still emulate the PS/2 keyboard and legacy timer; it has no disk, USB or network drivers. The font is Terminus (SIL Open Font License).
 
 ### Apps
