@@ -77,6 +77,21 @@ The results are checked against the worked examples in Silberschatz, *Operating 
 ![Disk scheduling](docs/screenshots/lab-disk.png)
 ![Producer–consumer](docs/screenshots/lab-sync.png)
 
+### Halo Mini Kernel: an OS kernel written from scratch
+The boot menu has a second entry, **Halo Mini Kernel (written from scratch)**. It starts a small 32-bit x86 kernel in [`kernel/`](kernel) (about 1,000 lines of C and assembly) instead of Linux, to show what an operating system does underneath. It uses no code from Linux or any other OS:
+
+- **Boot:** GRUB loads it with Multiboot2, from BIOS or UEFI. It asks GRUB for a 1024×768 framebuffer and draws its own text with an 8×16 font, or uses VGA text mode when there is no framebuffer.
+- **CPU set-up:** its own GDT (flat segments), IDT, interrupt stubs and handlers for all 32 CPU exceptions.
+- **Devices:** the 8259 interrupt controller, the 8253 timer at 100 Hz, a PS/2 keyboard driver and the CMOS clock.
+- **Memory:** a bitmap of 4 KB frames built from the boot loader's memory map, paging with page 0 left unmapped so null pointers fault, and a first-fit heap that merges free blocks.
+- **Tasks:** kernel threads with their own stacks and a preemptive round-robin scheduler (10 ms time slice), with sleep, kill and per-task CPU use.
+- **Shell:** `help`, `ps`, `mem`, `demo` (three tasks drawing progress bars at different speeds), `primes` (a task that never sleeps, so you can see the timer take the CPU back), `kill`, `cpu`, `date`, in-memory files (`ls`, `cat`, `write`, `rm`), and `crash` / `divzero`, which show the panic screen. `reboot` goes back to the boot menu.
+
+![Halo Mini Kernel running four tasks](docs/screenshots/mini-kernel.png)
+![Halo Mini Kernel catching a null pointer](docs/screenshots/mini-kernel-panic.png)
+
+To build and try it on its own: `make -C kernel iso`, then `qemu-system-x86_64 -cdrom kernel/halo-mini.iso`. It is aimed at virtual machines and PCs that still emulate the PS/2 keyboard and legacy timer; it has no disk, USB or network drivers. The font is Terminus (SIL Open Font License).
+
 ### Apps
 Notes, Files, Terminal, Task Manager, OS Lab, Calculator, Paint, Calendar, Tasks, Clock, Music, Monitor, Weather, Camera, Photos, Recorder, Converter, Snake, Memory and Settings.
 
@@ -99,6 +114,7 @@ Notes, Files, Terminal, Task Manager, OS Lab, Calculator, Paint, Calendar, Tasks
 
 | Layer | Language | What it does |
 |---|---|---|
+| Halo Mini Kernel | C, x86 assembly | [`kernel/`](kernel): the from-scratch kernel in the second boot menu entry |
 | Kernel, display (cage or X11) | C | Debian 12 Linux kernel; a Wayland kiosk on real GPUs, plain X11 on basic graphics |
 | `halod` | Rust | System service on `127.0.0.1:7777`: sign-in and accounts, Wi-Fi, volume, brightness, battery, files, saved data, power, shells in pseudo-terminals, the process list |
 | Desktop and apps | HTML / JS | [`index.html`](index.html), shown full screen in Chromium |

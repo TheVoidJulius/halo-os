@@ -12,9 +12,9 @@ mkdir -p "$OUT"
 log(){ echo -e "\n=== $* ==="; }
 
 log "Host tools"
-command -v mksquashfs grub-mkrescue debootstrap >/dev/null || { apt-get update -qq
+command -v mksquashfs grub-mkrescue debootstrap gcc make >/dev/null || { apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-  debootstrap debian-archive-keyring squashfs-tools xorriso mtools grub-common grub-pc-bin grub-efi-amd64-bin dosfstools >/dev/null && apt-get clean; }
+  debootstrap debian-archive-keyring squashfs-tools xorriso mtools grub-common grub-pc-bin grub-efi-amd64-bin dosfstools gcc make >/dev/null && apt-get clean; }
 
 log "Work disk"
 if ! mountpoint -q $MNT; then
@@ -167,6 +167,8 @@ cp "$(ls -1 $R/boot/vmlinuz-* | tail -1)" $ISO/live/vmlinuz
 cp "$(ls -1 $R/boot/initrd.img-* | tail -1)" $ISO/live/initrd.img
 sync; echo 3 > /proc/sys/vm/drop_caches
 mksquashfs "$R" $ISO/live/filesystem.squashfs -comp xz -mem 512M -processors 4 -e boot -e .base-done -noappend -quiet
+make -s -C "$KIT/kernel" halo-mini.elf     # the from-scratch mini kernel, a second boot menu entry
+cp "$KIT/kernel/halo-mini.elf" $ISO/boot/halo-mini.elf
 cat > $ISO/boot/grub/grub.cfg <<'EOF'
 set timeout=2
 set default=0
@@ -178,6 +180,10 @@ menuentry "Halo OS" {
 menuentry "Halo OS (safe graphics)" {
   linux /live/vmlinuz boot=live nomodeset loglevel=3 hostname=halo
   initrd /live/initrd.img
+}
+menuentry "Halo Mini Kernel (written from scratch)" {
+  multiboot2 /boot/halo-mini.elf
+  boot
 }
 EOF
 grub-mkrescue -o $MNT/halo-os.iso $ISO -- -volid HALO_OS 2>/dev/null

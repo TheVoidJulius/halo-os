@@ -1,0 +1,4 @@
+*.o
+halo-mini.elf
+isodir/
+halo-mini.iso
